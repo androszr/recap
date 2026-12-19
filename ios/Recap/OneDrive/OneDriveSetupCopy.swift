@@ -40,13 +40,3 @@ enum OneDriveSetupCopy {
 
     static func chosenLine(name: String) -> String { "Chosen: \(name)" }
 }
-
-enum OneDriveOnboarding {
-    /// `page` just before the last of `pages` (a one-page list gets it first).
-    static func insertBeforeLast<P>(_ page: P, into pages: [P]) -> [P] {
-        guard !pages.isEmpty else { return [page] }
-        var result = pages
-        result.insert(page, at: pages.count - 1)
-        return result
-    }
-}

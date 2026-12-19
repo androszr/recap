@@ -187,7 +187,7 @@ private struct StartRow: View {
 /// Owns the model for the cover `RecapApp` presents.
 struct OnboardingHost: View {
     @State private var model = OnboardingModel(
-        pages: OneDriveOnboarding.insertBeforeLast(.oneDrive, into: OnboardingModel.defaultPages))
+        pages: OnboardingModel.pages(inserting: .oneDrive, beforeLast: OnboardingModel.defaultPages))
 
     var body: some View {
         OnboardingView(model: model)

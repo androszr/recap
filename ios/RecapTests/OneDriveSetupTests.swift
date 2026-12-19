@@ -23,10 +23,8 @@ struct OneDriveSetupTests {
         return s
     }
 
-    @Test func insertBeforeLastPlacesThePage() {
-        #expect(OneDriveOnboarding.insertBeforeLast("x", into: ["a", "b", "c"]) == ["a", "b", "x", "c"])
-        #expect(OneDriveOnboarding.insertBeforeLast("x", into: ["a"]) == ["x", "a"])
-        #expect(OneDriveOnboarding.insertBeforeLast(.oneDrive, into: OnboardingModel.defaultPages) == [.welcome, .microphone, .oneDrive, .startAnywhere])
+    @Test func oneDrivePageSitsBeforeTheLast() {
+        #expect(OnboardingModel.pages(inserting: .oneDrive, beforeLast: OnboardingModel.defaultPages) == [.welcome, .microphone, .oneDrive, .startAnywhere])
     }
 
     @Test func copyForBothRoutes() {
