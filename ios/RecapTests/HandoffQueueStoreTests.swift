@@ -55,6 +55,24 @@ struct HandoffQueueStoreTests {
         #expect(again.extra["future"] != nil)
     }
 
+    @Test func aNewerSchemaNumberIsNotLoweredBySave() throws {
+        let dir = try makeTempRoot()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = HandoffQueueStore(directory: dir)
+        try write(#"{"schema":2,"entries":[{"folder":"f","revision":1,"files":[{"name":"audio.m4a","size":5}]}]}"#, in: dir)
+        try store.save(store.load())
+        let saved = try JSONDecoder().decode([String: JSONValue].self, from: Data(contentsOf: dir.appending(path: HandoffQueueStore.fileName)))
+        #expect(saved["schema"] == .number(2))
+    }
+
+    @Test func aFreshFileIsWrittenAsSchemaOne() throws {
+        let dir = try makeTempRoot()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try HandoffQueueStore(directory: dir).save(QueueSnapshot(entries: [entry()]))
+        let saved = try JSONDecoder().decode([String: JSONValue].self, from: Data(contentsOf: dir.appending(path: HandoffQueueStore.fileName)))
+        #expect(saved["schema"] == .number(1))
+    }
+
     @Test func unknownStateAndErrorBecomeDefaults() throws {
         let dir = try makeTempRoot()
         defer { try? FileManager.default.removeItem(at: dir) }

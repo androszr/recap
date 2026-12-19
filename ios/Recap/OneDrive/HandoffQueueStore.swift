@@ -170,7 +170,8 @@ nonisolated final class HandoffQueueStore: @unchecked Sendable {
             for key in c.allKeys {
                 if key.stringValue == "entries" {
                     entries = ((try? c.decode([Lossy].self, forKey: key)) ?? []).compactMap(\.entry)
-                } else if key.stringValue != "schema" {
+                } else {
+                    // `schema` rides along too, so a file a newer build wrote keeps its newer number.
                     extra[key.stringValue] = try? c.decode(JSONValue.self, forKey: key)
                 }
             }
@@ -202,7 +203,8 @@ nonisolated final class HandoffQueueStore: @unchecked Sendable {
         if isKeeping { throw StoreError.unreadableFileKept }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         var root = snapshot.extra
-        root["schema"] = .number(1)
+        // Never lower the number a newer build wrote; this build's own shape is schema 1.
+        if case .number(let written)? = root["schema"], written >= 1 {} else { root["schema"] = .number(1) }
         let entries = try JSONEncoder().encode(snapshot.entries)
         root["entries"] = try JSONDecoder().decode(JSONValue.self, from: entries)
         let encoder = JSONEncoder()
