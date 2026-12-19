@@ -13,6 +13,7 @@ struct RecapApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @State private var router = AppRouter.State()
     @State private var wasInBackground = false
+    @AppStorage(OnboardingModel.completedKey) private var onboardingCompleted = false
     @State private var store: RecordingStore
     @State private var recovery = LaunchRecovery()
     @State private var library: MeetingLibrary
@@ -99,9 +100,11 @@ struct RecapApp: App {
 
     @ViewBuilder private var homeView: some View {
         #if DEBUG
-        MeetingListView(model: listModel, isRecording: store.state != .idle, diagnosticsStore: store)
+        MeetingListView(model: listModel, isRecording: store.state != .idle, diagnosticsStore: store,
+                         onDefaultLanguageChange: { store.setLanguageHint($0) })
         #else
-        MeetingListView(model: listModel, isRecording: store.state != .idle)
+        MeetingListView(model: listModel, isRecording: store.state != .idle,
+                         onDefaultLanguageChange: { store.setLanguageHint($0) })
         #endif
     }
 
@@ -111,6 +114,11 @@ struct RecapApp: App {
                 .task { library.reload() }
                 .onChange(of: store.state) { _, state in if state == .idle { library.reload() } }
                 .overlay { RecordFlowView(store: store, recoveredCount: recovery.count) }
+                .fullScreenCover(isPresented: Binding(
+                    get: { OnboardingModel.shouldPresent(completed: onboardingCompleted, recording: store.state != .idle) },
+                    set: { _ in })) {
+                    OnboardingHost()
+                }
                 .onOpenURL { url in
                     let route = AppRouter.route(url, scheme: AppRouter.bundleScheme)
                     router.lastRoute = route

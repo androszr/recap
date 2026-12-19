@@ -55,24 +55,32 @@ final class AnalyticsClient {
     init(environment: AnalyticsEnvironment, sink: AnalyticsSink) {
         self.environment = environment
         self.sink = sink
+        ensureSetUp()
+    }
+
+    private var isSetUp = false
+
+    /// Sets the sink up once, the first time the client is enabled: at launch, or later when counts are switched back on.
+    private func ensureSetUp() {
+        guard !isSetUp, isEnabled else { return }
+        isSetUp = true
         let distinctID = Self.anonymousID(in: environment.defaults)
-        if isEnabled {
-            sink.setUp(
-                key: environment.key,
-                host: environment.host,
-                superProperties: [
-                    "app": "recap",
-                    "app_version": environment.appVersion,
-                    "platform": "ios",
-                    "build": environment.isDebugBuild ? "debug" : "release",
-                ],
-                distinctID: distinctID
-            )
-        }
+        sink.setUp(
+            key: environment.key,
+            host: environment.host,
+            superProperties: [
+                "app": "recap",
+                "app_version": environment.appVersion,
+                "platform": "ios",
+                "build": environment.isDebugBuild ? "debug" : "release",
+            ],
+            distinctID: distinctID
+        )
     }
 
     func track(_ event: String, _ properties: [String: any Sendable] = [:]) {
         guard isEnabled else { return }
+        ensureSetUp()
         sink.capture(event, properties.filter { _, value in
             if let text = value as? String { return text.count <= Self.maxStringLength }
             return true
