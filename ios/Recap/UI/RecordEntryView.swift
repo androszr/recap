@@ -18,16 +18,11 @@ struct RecordEntryView: View {
                 BannerCard(banner: banner, onAction: openSettings, onDismiss: onDismissBanner)
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
-            RecapGlassGroup {
-                HStack(spacing: Space.xl) {
-                    LanguagePill(selection: $languageHint)
-                        .glassEffectID("pill", in: namespace)
-                    RecordButton(mode: .idle, action: onRecord)
-                        .recordMatched(in: namespace, enabled: matchesGeometry)
-                        .disabled(model.state == .starting)
-                }
-                .padding(.horizontal, Space.xl)
-                .padding(.vertical, Space.m)
+            RecordDock(namespace: namespace, morphs: matchesGeometry) {
+                LanguagePill(selection: $languageHint, glass: false)
+                RecordButton(mode: .idle, glass: false, action: onRecord)
+                    .recordMatched(in: namespace, enabled: matchesGeometry)
+                    .disabled(model.state == .starting)
             }
         }
         .padding(.horizontal, Space.l)
@@ -89,11 +84,11 @@ struct BannerCard: View {
 
 extension View {
     /// Shares one id between the hero button and the Stop button so the system animates between them.
+    /// The glass they sit on is the dock, which morphs by its own id.
     @ViewBuilder
     func recordMatched(in namespace: Namespace.ID, enabled: Bool, isSource: Bool = true) -> some View {
         if enabled {
             matchedGeometryEffect(id: "record", in: namespace, isSource: isSource)
-                .glassEffectID("record", in: namespace)
         } else {
             self
         }

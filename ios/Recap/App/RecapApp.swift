@@ -144,11 +144,13 @@ struct RecapApp: App {
                 .environment(folderModel)
                 .environment(handoff)
                 .overlay { RecordFlowView(store: store, recoveredCount: recovery.count) }
+                .tint(RecapColor.accent)
                 .fullScreenCover(isPresented: Binding(
                     get: { OnboardingModel.shouldPresent(completed: onboardingCompleted, recording: store.state != .idle) },
                     set: { _ in })) {
                     OnboardingHost(folderChosen: { if case .ready = folderModel.state { true } else { false } })
                         .environment(folderModel)
+                        .tint(RecapColor.accent)
                 }
                 .onOpenURL { url in
                     let route = AppRouter.route(url, scheme: AppRouter.bundleScheme)
