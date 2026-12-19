@@ -63,6 +63,8 @@ struct DiagnosticsView: View {
                 if phase != .active { audio.sceneLeftForeground() }
             }
             .onAppear { spike.resolve() }
+            // Closing the screen mid-check must not leave the Lock Screen card showing a recording that stopped.
+            .onDisappear { audio.sceneLeftForeground() }
         }
     }
 }

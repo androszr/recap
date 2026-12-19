@@ -87,7 +87,10 @@ final class AudioCheck: NSObject, AVAudioPlayerDelegate {
         }
         recorder = nil
         recordingBitRate = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        // A real recording that started meanwhile owns the shared session now; leave it running.
+        if store?.canRecord != false {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
         await liveActivity.end()
     }
 

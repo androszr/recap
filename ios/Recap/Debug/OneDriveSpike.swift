@@ -18,7 +18,8 @@ final class OneDriveSpike {
     private(set) var log: [String] = []
     private(set) var lastRun: URL?
     var isArmed: Bool {
-        get { UserDefaults.standard.object(forKey: Self.armKey) as? Bool ?? false }
+        // Reading the revision makes the toggle redraw when an armed write disarms it.
+        get { _ = armedRevision; return UserDefaults.standard.object(forKey: Self.armKey) as? Bool ?? false }
         set { UserDefaults.standard.set(newValue, forKey: Self.armKey); armedRevision += 1 }
     }
     private(set) var armedRevision = 0
@@ -212,18 +213,19 @@ final class OneDriveSpike {
 
     func startPolling(chosen: URL, run: URL) {
         pollTask?.cancel()
-        let done = run.appending(path: "DONE.json")
+        // The 50 MB file is what has to arrive; DONE.json is written last and counted too.
+        let files = [run.appending(path: Self.fileName), run.appending(path: "DONE.json")]
         let began = ContinuousClock.now
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
                 let opened = chosen.startAccessingSecurityScopedResource()
-                let read = Result { try done.resourceValues(forKeys: [.ubiquitousItemIsUploadingKey, .ubiquitousItemIsUploadedKey]) }
+                let read = Result { try files.map { try $0.resourceValues(forKeys: [.ubiquitousItemIsUploadingKey, .ubiquitousItemIsUploadedKey]) } }
                 if opened { chosen.stopAccessingSecurityScopedResource() }
                 let elapsed = ContinuousClock.now - began
                 var status = SpikeUploadStatus.notReported
                 switch read {
                 case .success(let values):
-                    status = SpikeUploadStatus.from(isUploading: values.ubiquitousItemIsUploading, isUploaded: values.ubiquitousItemIsUploaded)
+                    status = SpikeUploadStatus.combined(values.map { SpikeUploadStatus.from(isUploading: $0.ubiquitousItemIsUploading, isUploaded: $0.ubiquitousItemIsUploaded) })
                     self?.status = status
                     self?.note("Upload: \(status)  after \(elapsed.formatted(.time(pattern: .minuteSecond)))")
                 case .failure(let error):
@@ -248,8 +250,7 @@ final class OneDriveSpike {
         NSFileCoordinator().coordinate(readingItemAt: folder, options: .forUploading, error: &failure) { zip in
             let copy = FileManager.default.temporaryDirectory.appending(path: "\(folder.lastPathComponent).zip")
             try? FileManager.default.removeItem(at: copy)
-            try? FileManager.default.copyItem(at: zip, to: copy)
-            zipped = copy
+            if (try? FileManager.default.copyItem(at: zip, to: copy)) != nil { zipped = copy }
         }
         if let failure { throw failure }
         guard let zipped else { throw SpikeError.noFolder }
