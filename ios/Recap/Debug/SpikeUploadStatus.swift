@@ -11,5 +11,11 @@ nonisolated enum SpikeUploadStatus: Equatable, Sendable {
         if isUploading != nil || isUploaded != nil { return .waiting }
         return .notReported
     }
+
+    /// Several files: uploaded only when every one is, otherwise the first that is not.
+    static func combined(_ statuses: [SpikeUploadStatus]) -> SpikeUploadStatus {
+        guard !statuses.isEmpty else { return .notReported }
+        return statuses.first { $0 != .uploaded } ?? .uploaded
+    }
 }
 #endif

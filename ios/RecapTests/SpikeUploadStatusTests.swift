@@ -21,5 +21,12 @@ struct SpikeUploadStatusTests {
     @Test func notReportedWhenBothAreMissing() {
         #expect(SpikeUploadStatus.from(isUploading: nil, isUploaded: nil) == .notReported)
     }
+
+    @Test func combinedIsUploadedOnlyWhenEveryFileIs() {
+        #expect(SpikeUploadStatus.combined([.uploaded, .uploaded]) == .uploaded)
+        #expect(SpikeUploadStatus.combined([.uploading, .uploaded]) == .uploading)
+        #expect(SpikeUploadStatus.combined([.uploaded, .waiting]) == .waiting)
+        #expect(SpikeUploadStatus.combined([]) == .notReported)
+    }
 }
 #endif
