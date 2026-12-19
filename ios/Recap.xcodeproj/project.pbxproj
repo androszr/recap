@@ -64,6 +64,11 @@
 		membershipExceptions = (
 			App/AppRouter.swift,
 			App/RecapApp.swift,
+			Debug/AudioCheck.swift,
+			Debug/DiagnosticsView.swift,
+			Debug/OneDriveSpike.swift,
+			Debug/SpikePaths.swift,
+			Debug/SpikeUploadStatus.swift,
 			Intents/AppShortcuts.swift,
 			Intents/IntentStartCoordinator.swift,
 			Intents/PauseToggle.swift,

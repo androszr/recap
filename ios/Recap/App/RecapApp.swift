@@ -75,11 +75,23 @@ struct RecapApp: App {
             }
         }
         AppDependencyManager.shared.add(dependency: pauser)
+
+        #if DEBUG
+        OneDriveSpike.shared.observeStops()
+        #endif
+    }
+
+    @ViewBuilder private var homeView: some View {
+        #if DEBUG
+        HomePlaceholderView(store: store)
+        #else
+        HomePlaceholderView()
+        #endif
     }
 
     var body: some Scene {
         WindowGroup {
-            HomePlaceholderView()
+            homeView
                 .safeAreaInset(edge: .bottom) { RecorderPanel(store: store) }
                 .onOpenURL { url in
                     let route = AppRouter.route(url, scheme: AppRouter.bundleScheme)
