@@ -28,4 +28,13 @@ struct DurationTextTests {
             #expect(!text.contains(":5"), "\(text)")
         }
     }
+
+    @Test func clockTimeKeepsTheAfternoonInATwelveHourLocale() {
+        let date = Date(timeIntervalSince1970: 14 * 3600 + 5 * 60)
+        let utc = TimeZone(identifier: "UTC")!
+        let us = ClockTimeFormat.string(date, locale: Locale(identifier: "en_US_POSIX"), timeZone: utc)
+        #expect(us.contains("PM"), "\(us)")
+        let pl = ClockTimeFormat.string(date, locale: Locale(identifier: "pl_PL"), timeZone: utc)
+        #expect(pl.contains("14:05"), "\(pl)")
+    }
 }

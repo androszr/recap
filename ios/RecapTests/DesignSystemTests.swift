@@ -24,6 +24,15 @@ struct DesignSystemTests {
         #expect(HapticEvent.warning.feedback == .warning)
     }
 
+    @Test func recordButtonHapticFollowsTheChange() {
+        #expect(RecordButton.hapticEvent(from: .idle, to: .recording) == .recordStart)
+        #expect(RecordButton.hapticEvent(from: .recording, to: .idle) == .recordStop)
+        #expect(RecordButton.hapticEvent(from: .paused, to: .idle) == .recordStop)
+        #expect(RecordButton.hapticEvent(from: .recording, to: .paused) == .pause)
+        #expect(RecordButton.hapticEvent(from: .paused, to: .recording) == .resume)
+        #expect(RecordButton.hapticEvent(from: .recording, to: .recording) == nil)
+    }
+
     @Test func tokens() {
         #expect(Metric.recordButtonRange.lowerBound >= 72)
         #expect(Metric.minTapTarget >= 44)

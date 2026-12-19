@@ -20,10 +20,11 @@ enum DurationFormat {
 }
 
 enum ClockTimeFormat {
-    /// A wall-clock time such as "14:05"; minutes always carry two digits.
+    /// A wall-clock time such as "14:05", or "02:05 PM" where the locale uses a 12-hour clock;
+    /// minutes always carry two digits.
     static func string(_ date: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
         var style = Date.FormatStyle(locale: locale, timeZone: timeZone)
-            .hour(.twoDigits(amPM: .omitted))
+            .hour(.twoDigits(amPM: .abbreviated))
             .minute(.twoDigits)
         style.locale = locale
         return date.formatted(style)

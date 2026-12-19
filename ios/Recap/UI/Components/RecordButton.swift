@@ -25,6 +25,17 @@ struct RecordButton: View {
         }
     }
 
+    /// The haptic for a change of mode: start, stop, pause or resume. Nothing when the mode is unchanged.
+    static func hapticEvent(from old: Mode, to new: Mode) -> HapticEvent? {
+        switch (old, new) {
+        case (.idle, .recording), (.idle, .paused): .recordStart
+        case (.recording, .idle), (.paused, .idle): .recordStop
+        case (.recording, .paused): .pause
+        case (.paused, .recording): .resume
+        default: nil
+        }
+    }
+
     private var diameter: CGFloat {
         min(max(scaledDiameter, Metric.recordButtonRange.lowerBound), Metric.recordButtonRange.upperBound)
     }
@@ -52,7 +63,7 @@ struct RecordButton: View {
         .frame(minWidth: diameter, minHeight: diameter)
         .contentShape(Circle())
         .recapAnimation(.stateChange, value: mode)
-        .haptic(mode == .idle ? .recordStop : .recordStart, trigger: mode)
+        .sensoryFeedback(trigger: mode) { old, new in Self.hapticEvent(from: old, to: new)?.feedback }
         .accessibilityLabel(Self.accessibilityLabel(for: mode))
         .accessibilityHint(Self.accessibilityHint(for: mode))
     }
