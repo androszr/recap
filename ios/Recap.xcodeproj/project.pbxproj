@@ -58,12 +58,16 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-/* DENY-LIST: RecapWidgets also syncs the Recap folder, and every file listed below is EXCLUDED from it. Only Shared/* and the two intents, Intents/StopRecordingIntent.swift and Intents/ResumeRecordingIntent.swift, stay in the widget. Every new file under Recap/ outside Shared/ (and any other Intents/ file that must stay app-only) needs a line here, or it compiles into the widget. */
+/* DENY-LIST: RecapWidgets also syncs the Recap folder, and every file listed below is EXCLUDED from it. Only Shared/* and the intents that are not listed (StopRecordingIntent, ResumeRecordingIntent, StartRecordingIntent, OpenAndRecordIntent, TogglePauseIntent, LaunchPolicy) stay in the widget. Every new file under Recap/ outside Shared/ (and any other Intents/ file that must stay app-only) needs a line here, or it compiles into the widget. */
 	A1B2C3D4E5F60718293A4B5C /* Exceptions for "Recap" folder in "RecapWidgets" target */ = {
 		isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 		membershipExceptions = (
 			App/AppRouter.swift,
 			App/RecapApp.swift,
+			Intents/AppShortcuts.swift,
+			Intents/IntentStartCoordinator.swift,
+			Intents/PauseToggle.swift,
+			Intents/RecordingEvents.swift,
 			PrivacyInfo.xcprivacy,
 			Recording/AudioCapturing.swift,
 			Recording/AudioFormat.swift,
@@ -74,6 +78,7 @@
 			Recording/LiveActivityController.swift,
 			Recording/RecordingStore.swift,
 			Recording/RecoveryScanner.swift,
+			Recording/TapToStartCard.swift,
 			Storage/DoneManifest.swift,
 			Storage/LanguageHint.swift,
 			Storage/MeetingFileSystem.swift,
