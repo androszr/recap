@@ -40,13 +40,16 @@ final class OnboardingModel {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let permission: MicrophonePermissionProviding
     @ObservationIgnored private let track: (String, [String: any Sendable]) -> Void
+    @ObservationIgnored private let folderChosen: () -> Bool
 
     init(
         pages: [OnboardingPage] = OnboardingModel.defaultPages,
         defaults: UserDefaults = .standard,
         permission: MicrophonePermissionProviding = SystemMicrophonePermission(),
-        track: @escaping (String, [String: any Sendable]) -> Void = { Analytics.track($0, $1) }
+        track: @escaping (String, [String: any Sendable]) -> Void = { Analytics.track($0, $1) },
+        folderChosen: @escaping () -> Bool = { false }
     ) {
+        self.folderChosen = folderChosen
         self.pages = pages.isEmpty ? Self.defaultPages : pages
         self.defaults = defaults
         self.permission = permission
@@ -78,6 +81,6 @@ final class OnboardingModel {
         micStatus = permission.status
         defaults.set(true, forKey: Self.completedKey)
         completed = true
-        track("onboarding_completed", ["mic_granted": micStatus == .granted])
+        track("onboarding_completed", ["mic_granted": micStatus == .granted, "folder_chosen": folderChosen()])
     }
 }

@@ -10,8 +10,8 @@
 |---|---|---|---|---|
 | `app_opened` | Once per cold launch and on each return from background | `launch` (`cold` \| `warm`) | How often is the app opened, cold versus warm? | live |
 | `screen_viewed` | A screen appears | `screen` (`list` \| `recording` \| `detail` \| `settings` \| `onboarding`) | Which screens are used? | live |
-| `onboarding_completed` | Onboarding finishes | `mic_granted` (bool) | Do people grant the microphone? | live |
-| `recording_started` | A recording begins | `source` (`app_button` \| `control` \| `shortcut` \| `widget` \| `deep_link` \| `live_activity`), `language_hint` (`pl` \| `en` \| `mixed`), `locked` (bool) | Do people start meetings from outside the app more than from the app? | live |
+| `onboarding_completed` | Onboarding finishes | `mic_granted` (bool), `folder_chosen` (bool: a OneDrive folder is saved and not lost) | Do people grant the microphone? | live |
+| `recording_started` | A recording begins | `source` (`app_button` \| `control` \| `shortcut` \| `widget` \| `deep_link` \| `live_activity`), `language_hint` (`pl` \| `en` \| `mixed`), `locked` (bool), `folder_chosen` (bool: a OneDrive folder is saved and not lost) | Do people start meetings from outside the app more than from the app? | live |
 | `recording_stopped` | A recording ends | `duration_s` (int), `gap_count` (int), `size_mb` (int), `reason` (`user` \| `low_space` \| `live_activity` \| `intent`) | Do long recordings finish cleanly? | live |
 | `recording_failed` | A recording cannot start or continue | `reason` (`permission_denied` \| `session_activation` \| `no_space` \| `engine_error`), `source` | How often does recording fail, and why? | live |
 | `recording_recovered` | A crashed recording is recovered on launch | `duration_s` (int) | How often does crash recovery save a meeting? | live |
@@ -24,4 +24,5 @@
 | `meeting_handed_off` | A meeting's `DONE.json` is copied into the OneDrive folder | `revision` (int), `latency_s` (int, from Stop), `size_mb` (int), `attempts` (int) | Do stopped meetings reach OneDrive, and how fast? | live |
 | `meeting_upload_confirmed` | The provider reports `DONE.json` uploaded (only where it reports status), once per meeting | `latency_s` (int, from hand-off) | Does OneDrive finish uploading what we hand over? | live |
 | `handoff_failed` | A copy fails, or a pause reason first applies to a meeting | `reason` (`no_folder` \| `folder_lost` \| `unavailable` \| `blocked_by_policy` \| `quota` \| `transient`), `attempt` (int), `final` (bool) | How often does copying fail, and why? | live |
-| `handoff_retried` | The app attempts again a meeting that failed before | `trigger` (`automatic`; `user` comes with the status screen) | How often does automatic retry rescue a hand-off? | live |
+| `handoff_retried` | The app attempts again a meeting that failed before (`automatic`), or the person taps a failed chip or Try again (`user`) | `trigger` (`automatic` \| `user`) | How often does automatic retry rescue a hand-off, and how often must the person retry by hand? | live |
+| `meeting_shared_to_onedrive` | The share sheet opened by Send to OneDrive is completed (the person picked a destination) | `what` (`folder` \| `zip` \| `audio`), `source` (`detail` \| `banner`) | How much does Send to OneDrive carry next to the automatic route? | live |

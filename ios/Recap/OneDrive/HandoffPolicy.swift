@@ -10,4 +10,8 @@ enum HandoffPolicy {
 
     /// The spike row "Provider reports upload status": whether the OneDrive app tells us a file went up.
     static let reportsUploadStatus = false
+
+    /// Whether "Send to OneDrive" shares the whole meeting as one `<folder>.zip` (true) or as the bare folder.
+    /// True until the spike's "Share sheet reaches OneDrive ▸ bob-meetings" row says a bare folder works.
+    static let shareFolderAsZip = true
 }

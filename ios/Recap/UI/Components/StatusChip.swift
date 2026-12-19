@@ -4,6 +4,7 @@ import SwiftUI
 struct StatusChip: View {
     enum Kind: CaseIterable {
         case recorded, recovered, recording, paused, interrupted
+        case savedOnPhone, handedToOneDrive, uploaded, failed
 
         var title: String {
             switch self {
@@ -12,6 +13,10 @@ struct StatusChip: View {
             case .recording: "Recording"
             case .paused: "Paused"
             case .interrupted: "Interrupted"
+            case .savedOnPhone: "Saved on phone"
+            case .handedToOneDrive: "Handed to OneDrive"
+            case .uploaded: "Uploaded"
+            case .failed: "Failed — tap to retry"
             }
         }
 
@@ -22,14 +27,19 @@ struct StatusChip: View {
             case .recording: "record.circle.fill"
             case .paused: "pause.circle.fill"
             case .interrupted: "phone.arrow.down.left.fill"
+            case .savedOnPhone: "iphone"
+            case .handedToOneDrive: "arrow.up.forward.circle.fill"
+            case .uploaded: "checkmark.icloud.fill"
+            case .failed: "exclamationmark.triangle.fill"
             }
         }
 
         var tint: Color {
             switch self {
             case .recording: RecapColor.recording
-            case .recorded: RecapColor.accent
-            case .recovered, .paused, .interrupted: RecapColor.textSecondary
+            case .recorded, .handedToOneDrive, .uploaded: RecapColor.accent
+            case .recovered, .paused, .interrupted, .savedOnPhone: RecapColor.textSecondary
+            case .failed: Color.orange
             }
         }
 
@@ -40,6 +50,10 @@ struct StatusChip: View {
             case .recording: "Status: recording"
             case .paused: "Status: paused"
             case .interrupted: "Status: interrupted"
+            case .savedOnPhone: "Status: saved on this iPhone"
+            case .handedToOneDrive: "Status: handed to OneDrive"
+            case .uploaded: "Status: uploaded to OneDrive"
+            case .failed: "Status: failed. Double tap to retry"
             }
         }
     }
