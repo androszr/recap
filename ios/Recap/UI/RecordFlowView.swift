@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Owns the one namespace: the record button grows into the recording screen and Stop shrinks it back.
 /// Under Reduce Motion the two cross-fade instead.
@@ -60,7 +61,12 @@ struct RecordFlowView: View {
             }
         }
         .animation(animation, value: current.showsRecordingScreen)
-        .onChange(of: store.state) { _, new in if new == .starting { dismissed = nil; recordedSinceLaunch = true } }
+        .onChange(of: store.state) { old, new in
+            if new == .starting { dismissed = nil; recordedSinceLaunch = true }
+            if let words = StateAnnouncement.words(from: old, to: new) {
+                UIAccessibility.post(notification: .announcement, argument: words)
+            }
+        }
         .sensoryFeedback(trigger: RecordingScreenModel.Signal(state: store.state, error: store.error)) { old, new in
             RecordingScreenModel.cue(from: old, to: new)?.feedback
         }

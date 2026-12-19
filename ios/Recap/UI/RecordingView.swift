@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The recording screen: a scrolling, once-a-half-second-refreshed wrapper around `RecordingContent`.
+/// The recording screen: the timer and what it says scroll; Pause and Stop stay pinned in the bottom third.
 struct RecordingView: View {
     let model: (Date) -> RecordingScreenModel
     let level: () -> Float
@@ -12,15 +12,19 @@ struct RecordingView: View {
     let onStop: () -> Void
 
     var body: some View {
-        ScrollView {
-            TimelineView(.periodic(from: .now, by: 0.5)) { context in
-                RecordingContent(
-                    current: model(context.date), level: level, languageHint: $languageHint,
-                    namespace: namespace, matchesGeometry: matchesGeometry,
+        TimelineView(.periodic(from: .now, by: 0.5)) { context in
+            let current = model(context.date)
+            ScrollView {
+                RecordingTopContent(
+                    current: current, level: level, languageHint: $languageHint, onResume: onResume)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                RecordingControlBar(
+                    current: current, namespace: namespace, matchesGeometry: matchesGeometry,
                     onPause: onPause, onResume: onResume, onStop: onStop)
             }
         }
-        .scrollBounceBehavior(.basedOnSize)
         .background(RecapColor.surface.ignoresSafeArea())
         .onAppear { Analytics.track("screen_viewed", ["screen": "recording"]) }
     }
@@ -38,13 +42,29 @@ struct RecordingContent: View {
     let onResume: () -> Void
     let onStop: () -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var body: some View {
+        VStack(spacing: 0) {
+            RecordingTopContent(current: current, level: level, languageHint: $languageHint, onResume: onResume)
+            RecordingControlBar(
+                current: current, namespace: namespace, matchesGeometry: matchesGeometry,
+                onPause: onPause, onResume: onResume, onStop: onStop)
+        }
+    }
+}
+
+/// The scrolling part: banner, state, timer, consent line, sound level and language.
+struct RecordingTopContent: View {
+    let current: RecordingScreenModel
+    let level: () -> Float
+    @Binding var languageHint: LanguageHint
+    let onResume: () -> Void
 
     var body: some View {
         VStack(spacing: Space.xl) {
             if let banner = current.banner {
                 BannerCard(banner: banner, onAction: onResume)
                     .transition(.opacity)
+                    .accessibilitySortPriority(4)
             }
             VStack(spacing: Space.s) {
                 Text(statusTitle)
@@ -53,14 +73,20 @@ struct RecordingContent: View {
                 DurationText(seconds: Int(max(current.elapsed, 0)))
                     .foregroundStyle(RecapColor.textPrimary)
                     .accessibilityLabel(current.timerAccessibilityLabel)
-                    .accessibilitySortPriority(4)
+                    .accessibilitySortPriority(5)
             }
-            controls
+            .accessibilityElement(children: .contain)
             Text(RecordingScreenModel.consentLine)
                 .font(.recapBody)
                 .foregroundStyle(RecapColor.textSecondary)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilitySortPriority(0)
+            LiveWaveform(level: level, isLive: current.phase == .recording)
+                .accessibilitySortPriority(3.5)
+            LanguagePill(selection: $languageHint)
+                .disabled(!current.pillEnabled)
+                .accessibilitySortPriority(3)
         }
         .padding(.horizontal, Space.l)
         .padding(.vertical, Space.xl)
@@ -75,30 +101,32 @@ struct RecordingContent: View {
         default: "Recording"
         }
     }
+}
 
-    @ViewBuilder
-    private var controls: some View {
-        VStack(spacing: Space.xl) {
-            LiveWaveform(level: level, isLive: current.phase == .recording)
-                .accessibilityHidden(true)
+/// Pause (or Resume) beside Stop, pinned at the bottom so both stay in thumb reach at every text size.
+struct RecordingControlBar: View {
+    let current: RecordingScreenModel
+    let namespace: Namespace.ID
+    let matchesGeometry: Bool
+    let onPause: () -> Void
+    let onResume: () -> Void
+    let onStop: () -> Void
 
-            LanguagePill(selection: $languageHint)
-                .disabled(!current.pillEnabled)
-                .accessibilitySortPriority(3)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    var body: some View {
+        HStack(spacing: Space.l) {
             primary(current)
                 .accessibilitySortPriority(2)
-
-            VStack(spacing: Space.xs) {
-                stopButton
-                    .disabled(current.phase == .finishing)
-                Text("Stop")
-                    .font(.recapChip)
-                    .foregroundStyle(RecapColor.textSecondary)
-                    .accessibilityHidden(true)
-            }
-            .accessibilitySortPriority(1)
+            stopButton
+                .disabled(current.phase == .finishing)
+                .accessibilitySortPriority(1)
         }
+        .padding(.horizontal, Space.l)
+        .padding(.top, Space.m)
+        .padding(.bottom, Space.l)
+        .frame(maxWidth: .infinity)
+        .background(RecapColor.surface)
     }
 
     /// The matched element: the same id as the hero button on the entry, so the system animates between them.
@@ -120,13 +148,16 @@ struct RecordingContent: View {
         Button(action: isResume ? onResume : onPause) {
             Label(isResume ? "Resume" : "Pause", systemImage: isResume ? "play.fill" : "pause.fill")
                 .font(.recapBody.weight(.semibold))
+                .foregroundStyle(RecapColor.textPrimary)
                 .contentTransition(.symbolEffect(.replace))
+                .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, minHeight: Metric.minTapTarget)
         }
         .recapGlassButton()
         .controlSize(.large)
         .disabled(current.phase == .finishing)
-        .symbolEffect(.bounce, value: reduceMotion ? false : isResume)
+        .symbolEffect(.bounce, value: MotionPolicy(reduceMotion: reduceMotion).allowsSymbolBounce ? isResume : false)
+        .accessibilityIdentifier(AccessibilityID.pauseButton)
         .accessibilityLabel(isResume ? "Resume recording" : "Pause recording")
     }
 }

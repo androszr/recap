@@ -27,7 +27,15 @@ struct OnboardingPageView: View {
     var model: OnboardingModel
 
     var body: some View {
-        ScrollView { OnboardingPageContent(page: page, model: model) }
+        if page == .oneDrive {
+            ScrollView { OnboardingPageContent(page: page, model: model) }
+        } else {
+            // The buttons stay pinned in the bottom third while the text scrolls above them.
+            ScrollView { OnboardingPageContent(page: page, model: model, showsActions: false) }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    OnboardingPageContent(page: page, model: model, onlyActions: true)
+                }
+        }
     }
 }
 
@@ -35,6 +43,10 @@ struct OnboardingPageView: View {
 struct OnboardingPageContent: View {
     let page: OnboardingPage
     var model: OnboardingModel
+    /// False when the buttons are pinned below the scroll view by `OnboardingPageView`.
+    var showsActions = true
+    /// True for the pinned copy: just the buttons.
+    var onlyActions = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openURL) private var openURL
     @Environment(OneDriveFolderModel.self) private var folderModel: OneDriveFolderModel?
@@ -42,6 +54,13 @@ struct OnboardingPageContent: View {
     var body: some View {
         if page == .oneDrive {
             OneDriveSetupPage(folder: folderModel ?? OneDriveFolderModel.inert(), onAdvance: { model.advance() })
+        } else if onlyActions {
+            VStack(spacing: Space.s) { actions }
+                .padding(.horizontal, Space.xl)
+                .padding(.top, Space.m)
+                .padding(.bottom, Space.hero)
+                .frame(maxWidth: .infinity)
+                .background(RecapColor.groupedSurface)
         } else {
             standardPage
         }
@@ -59,16 +78,17 @@ struct OnboardingPageContent: View {
                     .font(.recapTitle)
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
+                    .accessibilityHint("Page \(model.index + 1) of \(model.pages.count)")
                 GlassEffectContainer(spacing: Space.l) {
                     card
                         .padding(Space.l)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Radius.card))
                 }
-                actions
+                if showsActions { actions }
             }
             .padding(.horizontal, Space.xl)
-            .padding(.bottom, Space.hero + Space.xl)
+            .padding(.bottom, showsActions ? Space.hero + Space.xl : Space.xl)
     }
 
     private var symbol: String {
@@ -159,6 +179,7 @@ struct OnboardingPageContent: View {
                 .frame(maxWidth: .infinity, minHeight: Metric.minTapTarget)
         }
         .buttonStyle(.glassProminent)
+        .accessibilityIdentifier(AccessibilityID.continueButton)
         .accessibilityLabel(label)
     }
 }
