@@ -59,6 +59,7 @@ struct RecorderPanel: View {
         case .starting: "Starting"
         case .recording: "Recording"
         case .paused: "Paused"
+        case .interrupted: "Paused by a call"
         case .finishing: "Saving"
         }
     }

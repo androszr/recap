@@ -1,7 +1,7 @@
 import AVFoundation
 
 /// `InProgress/<id>/session.json`: what step 04's recovery needs to find a meeting again.
-/// Every key but `id` has a default on read.
+/// Every key has a default on read.
 nonisolated struct SessionFile: Codable, Equatable, Sendable {
     /// Pass the folder's creation date in `JSONDecoder.userInfo` to stand in for a missing `started_at`.
     static let folderDateKey = CodingUserInfoKey(rawValue: "recap.session.folderDate")!
@@ -26,7 +26,8 @@ nonisolated struct SessionFile: Codable, Equatable, Sendable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
         schema = try c.decodeIfPresent(Int.self, forKey: .schema) ?? 1
-        id = try c.decode(String.self, forKey: .id)
+        // A missing id is filled in by recovery (the folder name, else a new one).
+        id = try c.decodeIfPresent(String.self, forKey: .id) ?? ""
         languageHint = try c.decodeIfPresent(LanguageHint.self, forKey: .languageHint) ?? .pl
         let text = try c.decodeIfPresent(String.self, forKey: .startedAt)
         startedAt = text.flatMap(MeetingTimestamp.parse)?.date
@@ -93,6 +94,12 @@ final class ChunkWriter {
 
     func setLanguageHint(_ hint: LanguageHint) throws {
         session.languageHint = hint
+        try writeSession()
+    }
+
+    /// Keeps the gaps found so far in `session.json`, so a crash after a call still knows about them.
+    func setGaps(_ gaps: [MeetingGap]) throws {
+        session.gaps = gaps
         try writeSession()
     }
 

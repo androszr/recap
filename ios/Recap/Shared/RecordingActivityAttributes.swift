@@ -8,20 +8,24 @@ nonisolated struct RecordingActivityAttributes: ActivityAttributes {
         var timerReference: Date
         var isPaused: Bool
         var pausedElapsed: TimeInterval
+        /// Waiting for the person after a call, Siri or an alarm; the timer is frozen too.
+        var interrupted: Bool
 
-        init(timerReference: Date = Date(), isPaused: Bool = false, pausedElapsed: TimeInterval = 0) {
+        init(timerReference: Date = Date(), isPaused: Bool = false, pausedElapsed: TimeInterval = 0, interrupted: Bool = false) {
             self.timerReference = timerReference
             self.isPaused = isPaused
             self.pausedElapsed = pausedElapsed
+            self.interrupted = interrupted
         }
 
-        private enum Keys: String, CodingKey { case timerReference, isPaused, pausedElapsed }
+        private enum Keys: String, CodingKey { case timerReference, isPaused, pausedElapsed, interrupted }
 
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: Keys.self)
             timerReference = try c.decodeIfPresent(Date.self, forKey: .timerReference) ?? Date()
             isPaused = try c.decodeIfPresent(Bool.self, forKey: .isPaused) ?? false
             pausedElapsed = try c.decodeIfPresent(TimeInterval.self, forKey: .pausedElapsed) ?? 0
+            interrupted = try c.decodeIfPresent(Bool.self, forKey: .interrupted) ?? false
         }
 
         func encode(to encoder: Encoder) throws {
@@ -29,6 +33,7 @@ nonisolated struct RecordingActivityAttributes: ActivityAttributes {
             try c.encode(timerReference, forKey: .timerReference)
             try c.encode(isPaused, forKey: .isPaused)
             try c.encode(pausedElapsed, forKey: .pausedElapsed)
+            try c.encode(interrupted, forKey: .interrupted)
         }
     }
 
