@@ -25,6 +25,12 @@ final class OnboardingModel {
         !defaults.bool(forKey: completedKey)
     }
 
+    /// Whether the welcome cover is up. Never over a recording: a first-run start from Control Center or a link
+    /// must leave the recording screen and its Stop button in view; the welcome waits until the recording ends.
+    static func shouldPresent(completed: Bool, recording: Bool) -> Bool {
+        !completed && !recording
+    }
+
     let pages: [OnboardingPage]
     private(set) var index = 0
     private(set) var micStatus: MicPermission

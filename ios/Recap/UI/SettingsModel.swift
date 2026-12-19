@@ -21,19 +21,19 @@ final class SettingsModel {
         self.onLanguageChange = onLanguageChange
         self.languageHint = LanguageHint.storedDefault(in: defaults)
         // A missing key means counts are on.
-        self.shareUsageCounts = !((defaults.object(forKey: "analytics.optOut") as? Bool) ?? false)
+        self.shareUsageCounts = !((defaults.object(forKey: AnalyticsClient.optOutKey) as? Bool) ?? false)
     }
 
     func setLanguageHint(_ hint: LanguageHint) {
         languageHint = hint
-        defaults.set(hint.rawValue, forKey: "recording.defaultLanguageHint")
+        defaults.set(hint.rawValue, forKey: LanguageHint.defaultsKey)
         onLanguageChange?(hint)
     }
 
     /// Takes effect at once: the analytics wrapper reads the key on every call. Sends nothing itself.
     func setShareUsageCounts(_ share: Bool) {
         shareUsageCounts = share
-        defaults.set(!share, forKey: "analytics.optOut")
+        defaults.set(!share, forKey: AnalyticsClient.optOutKey)
     }
 
     var versionText: String {
@@ -63,6 +63,6 @@ final class SettingsModel {
     }
 
     func showFirstRunAgain() {
-        defaults.set(false, forKey: "onboarding.completed")
+        defaults.set(false, forKey: OnboardingModel.completedKey)
     }
 }
