@@ -95,6 +95,7 @@ final class RecordingStore {
     @ObservationIgnored private let track: (String, [String: any Sendable]) -> Void
     @ObservationIgnored private let notificationCenter: NotificationCenter
     @ObservationIgnored private let isLocked: () -> Bool
+    @ObservationIgnored private let folderChosen: () -> Bool
     /// Ends the "Tap to start" card; every start, from any button, passes through it.
     @ObservationIgnored private let endTapCard: () async -> Void
     /// Where the current (or last attempted) recording was started from.
@@ -136,8 +137,10 @@ final class RecordingStore {
         notificationCenter: NotificationCenter = .default,
         isLocked: @escaping () -> Bool = { !UIApplication.shared.isProtectedDataAvailable },
         endTapCard: @escaping () async -> Void = { await TapToStartCard.end() },
-        track: @escaping (String, [String: any Sendable]) -> Void = { Analytics.track($0, $1) }
+        track: @escaping (String, [String: any Sendable]) -> Void = { Analytics.track($0, $1) },
+        folderChosen: @escaping () -> Bool = { false }
     ) {
+        self.folderChosen = folderChosen
         self.capture = capture
         self.audioSession = audioSession
         self.liveActivity = liveActivity
@@ -260,7 +263,7 @@ final class RecordingStore {
         state = .recording
         subscribe()
         await endTapCard()
-        track("recording_started", RecordingEvents.started(source: source, languageHint: languageHint, locked: isLocked()))
+        track("recording_started", RecordingEvents.started(source: source, languageHint: languageHint, locked: isLocked(), folderChosen: folderChosen()))
     }
 
     private func refuse(_ reason: RecordingError, deactivate: Bool = true) {

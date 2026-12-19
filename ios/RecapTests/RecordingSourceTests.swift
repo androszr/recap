@@ -42,10 +42,11 @@ struct RecordingSourceTests {
 
     @Test func startedEventCarriesSourceLanguageAndLocked() {
         let p = RecordingEvents.started(source: .control, languageHint: .pl, locked: true)
-        #expect(p.count == 3)
+        #expect(p.count == 4)
         #expect(p["source"] as? String == "control")
         #expect(p["language_hint"] as? String == "pl")
         #expect(p["locked"] as? Bool == true)
+        #expect(p["folder_chosen"] as? Bool == false)
     }
 
     @Test func failedEventCarriesReasonAndSource() {

@@ -316,7 +316,7 @@ struct RecordingStoreTests {
         h.permission = false
         await h.store.start()
         let allowed: [String: Set<String>] = [
-            "recording_started": ["source", "language_hint", "locked"],
+            "recording_started": ["source", "language_hint", "locked", "folder_chosen"],
             "recording_stopped": ["duration_s", "gap_count", "size_mb", "reason"],
             "recording_failed": ["reason", "source"],
         ]

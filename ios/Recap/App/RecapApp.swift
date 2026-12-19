@@ -28,24 +28,17 @@ struct RecapApp: App {
 
         let support = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
             ?? FileManager.default.temporaryDirectory
-        let inProgressRoot = support.appending(path: "InProgress", directoryHint: .isDirectory)
-        let meetingsWriter = MeetingFolderWriter(root: MeetingFolder.meetingsRoot())
-        let store = RecordingStore(
-            capture: EngineAudioCapture(),
-            audioSession: SystemAudioSession(),
-            liveActivity: ActivityKitController(),
-            inProgressRoot: inProgressRoot,
-            writer: meetingsWriter
-        )
-        _store = State(initialValue: store)
-        let library = MeetingLibrary()
-        _library = State(initialValue: library)
-        _listModel = State(initialValue: MeetingListModel(store: library))
         let expectedFolder = Bundle.main.infoString("OneDriveFolderName")
         let folderBookmark = FolderBookmark(store: FileBookmarkStore(directory: support))
-        _folderModel = State(initialValue: OneDriveFolderModel(
+        let folderModel = OneDriveFolderModel(
             bookmark: folderBookmark,
-            expectedName: expectedFolder.isEmpty ? OneDriveFolderModel.fallbackName : expectedFolder))
+            expectedName: expectedFolder.isEmpty ? OneDriveFolderModel.fallbackName : expectedFolder)
+        folderModel.refresh()
+        _folderModel = State(initialValue: folderModel)
+        let folderChosen: () -> Bool = { if case .ready = folderModel.state { true } else { false } }
+        // For the banner: a bookmark is saved, even if it can no longer be reached.
+        let folderSaved: () -> Bool = { folderModel.state != .notChosen }
+        let folderLost: () -> Bool = { if case .lost = folderModel.state { true } else { false } }
 
         // Every stopped meeting is copied into the chosen OneDrive folder; the queue survives restarts.
         let handoff = HandoffCoordinator(
@@ -55,6 +48,22 @@ struct RecapApp: App {
         )
         _handoff = State(initialValue: handoff)
         handoff.start()
+        MeetingShareItems.purgeTemporary()
+
+        let inProgressRoot = support.appending(path: "InProgress", directoryHint: .isDirectory)
+        let meetingsWriter = MeetingFolderWriter(root: MeetingFolder.meetingsRoot())
+        let store = RecordingStore(
+            capture: EngineAudioCapture(),
+            audioSession: SystemAudioSession(),
+            liveActivity: ActivityKitController(),
+            inProgressRoot: inProgressRoot,
+            writer: meetingsWriter,
+            folderChosen: folderChosen
+        )
+        _store = State(initialValue: store)
+        let library = MeetingLibrary()
+        _library = State(initialValue: library)
+        _listModel = State(initialValue: MeetingListModel(store: library, handoff: handoff, folderChosen: folderSaved, folderLost: folderLost))
 
         // Rescue what a kill or a crash left behind, before the list shows and before a start is accepted.
         let scanner = RecoveryScanner(
@@ -138,7 +147,7 @@ struct RecapApp: App {
                 .fullScreenCover(isPresented: Binding(
                     get: { OnboardingModel.shouldPresent(completed: onboardingCompleted, recording: store.state != .idle) },
                     set: { _ in })) {
-                    OnboardingHost()
+                    OnboardingHost(folderChosen: { if case .ready = folderModel.state { true } else { false } })
                         .environment(folderModel)
                 }
                 .onOpenURL { url in
