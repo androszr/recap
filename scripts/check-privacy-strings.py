@@ -29,7 +29,7 @@ import sys
 
 APP_PLISTS = ('ios/Config/Info.plist', 'ios/Config/Info-Debug.plist')
 # Extension plists, if the app has any. Leave empty for an app with no extension.
-WIDGET_PLISTS = ()
+WIDGET_PLISTS = ('ios/Config/Widgets-Info.plist',)
 
 # Each key, and the API that reaches it. Add a line the moment the app can
 # reach a new gate; remove one only when nothing can reach it any more.

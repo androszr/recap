@@ -20,10 +20,10 @@ delete the file and resync.
 | Field | Value |
 |---|---|
 | `src_dir` | `ios/` |
-| Framework | <one line: what this is built with and where it runs> |
-| Package manager | <e.g. pnpm 11 (Node 22) / Swift Package Manager / none> |
+| Framework | SwiftUI app for iPhone (iOS 26.0+) with a WidgetKit extension, built with Xcode 27.3 |
+| Package manager | Swift Package Manager via the Xcode project (one package: posthog-ios, pinned exact) |
 | `ios_build_gate` | `xcodebuild build -project ios/Recap.xcodeproj -scheme Recap -destination 'generic/platform=iOS Simulator' -quiet` |
-| `ios_test_gate` | `xcrun simctl bootstatus 'iPhone 16' -b && xcodebuild test-project ios/Recap.xcodeproj -scheme Recap -destination 'platform=iOS Simulator,name=iPhone 16' -quiet` |
+| `ios_test_gate` | `xcrun simctl bootstatus 'iPhone 16' -b && xcodebuild test -project ios/Recap.xcodeproj -scheme Recap -destination 'platform=iOS Simulator,name=iPhone 16' -quiet` |
 | `entitlements_gate` | `python3 scripts/check-entitlements.py` |
 | `privacy_gate` | `python3 scripts/check-privacy-strings.py` |
 | `guards_test_gate` | `python3 -m unittest discover -s scripts/tests -p 'test_*.py'` |
@@ -32,7 +32,7 @@ delete the file and resync.
 | Manual checks | `manual-check/<YYYY-MM-DD>-<slug>/check.md` |
 | Taste canvas | `taste/<slug>/index.html` (committed; `source.*` git-ignored) |
 | Security audits | `security-audit/run-<N>/` (git-ignored) |
-| Reference docs | <the docs a planner should read after this one> |
+| Reference docs | `plans/2026-12-19-meeting-recorder-on-phone.md`, `plans/2026-12-19-meeting-recorder-onedrive-upload.md`, `goals/2026-12-19-bob-recap-iphone-app/route.md`, `analytics/events.md`, `docs/device-spike.md` (route step 06) |
 
 **Every gate must pass before any handoff.** Run them in the order listed —
 the fast ones fail first. Agents read the commands from this table; none of
@@ -53,10 +53,21 @@ spawned on judgment when the diff touches its domain through other files.
 
 ## Architecture
 
-<Replace this section with the real thing: the entry chain, the data layer,
-auth, the external services, the background work. Cite real paths and
-symbols. Record decisions with their date and the plan that made them, and
-record what was tried and reverted — that is the expensive half.>
+**Targets** (`ios/Recap.xcodeproj`, hand-authored, no generator): `Recap` (application), `RecapWidgets` (app extension, embedded via "Embed Foundation Extensions"; empty widget bundle for now), `RecapTests` (unit tests, Swift Testing, hosted by the app). Each has one `PBXFileSystemSynchronizedRootGroup` (`ios/Recap/`, `ios/RecapWidgets/`, `ios/RecapTests/`). `ios/Config/` is a plain group in **no** target.
+
+**Config chain:** `Config/Base.xcconfig` (project-level; the one place for `APP_DISPLAY_NAME`, `APP_BUNDLE_ID`, `APP_GROUP_ID`, `URL_SCHEME`, `ONEDRIVE_FOLDER_NAME`, PostHog key and host, deployment target, Swift settings) -> `Debug.xcconfig` / `Release.xcconfig` (the `Recap` target: its plist and entitlements twin) -> `Local.xcconfig` (git-ignored, `#include?` last line; holds the PostHog key and team id). Plists: `Info.plist` and `Info-Debug.plist` are identical twins, `Widgets-Info.plist` for the extension. Entitlements: Debug and Release twins plus `RecapWidgets.entitlements`, App Group only.
+
+**Entry chain:** `RecapApp` (`ios/Recap/App/RecapApp.swift`) -> `HomePlaceholderView`; `onOpenURL` -> `AppRouter.route(_:scheme:)` (pure; `minutes://record` and `minutes://meeting/<uuid>`, everything else `.ignored`), the last route kept in `AppRouter.State`.
+
+**Analytics:** `ios/Recap/Support/Analytics.swift` is the one wrapper and the only file importing PostHog. Enabled only with a key, outside tests, and without `analytics.optOut`. Catalogue: `analytics/events.md`.
+
+**Planned modules by route step:** 02 meeting folders and `MeetingMeta`; 03 recorder and Live Activity; 04 interruptions and crash recovery; 05 intents, Control Center control, widget; 06 device spike; 07 design system; 08-10 screens; 11-13 OneDrive hand-off; 15 signing and TestFlight.
+
+**SDK names confirmed (iPhoneSimulator27.3):** `WidgetBundleBuilder.buildBlock()` (empty bundle compiles), `onOpenURL`, `sensoryFeedback`, `symbolEffect`, `GlassButtonStyle`, `glassEffect`/`GlassEffectContainer`, `AudioRecordingIntent`, `ControlWidget*`, ActivityKit.
+
+**Decisions (2026-12-19, plan `01-foundation`, source plan P1):** OneDrive, not iCloud; no Microsoft sign-in; the Mac transcribes, never the phone; the speech/microphone usage pair is kept for the keyboard's dictation key; Swift 6 with `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` (audio-thread code is marked `nonisolated`); `app_opened` is live, the other eight events stay planned; PostHog host is `eu.i.posthog.com`, code prepends `https://`.
+
+**Traps:** CI refuses any `Double(` in `ios/` (use `Float`/`TimeInterval` values and `Duration`, not conversion calls); `analytics_check.py` scans `ios/RecapTests`, so `track("...")` literals there must be catalogued; `//` in an xcconfig is a comment; `Config/` must stay out of target membership or the plists are copied as resources.
 
 ## Conventions
 

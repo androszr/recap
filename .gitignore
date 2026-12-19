@@ -37,3 +37,4 @@ xcuserdata/
 *.xcuserstate
 *.ipa
 *.dSYM.zip
+ios/Config/Local.xcconfig
