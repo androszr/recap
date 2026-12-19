@@ -97,6 +97,22 @@ struct RecordingScreenModelTests {
         #expect(banner?.actionTitle == "Open Settings")
     }
 
+    /// "Try again" would fail every time: the person has to turn Live Activities on first.
+    @Test func liveActivitiesOffPointsToSettings() {
+        let banner = model(.idle, error: .liveActivityUnavailable).banner
+        #expect(banner == .liveActivitiesOff)
+        #expect(banner?.actionTitle == "Open Settings")
+        #expect(banner?.text.contains("Live Activities") == true)
+    }
+
+    /// A Resume refused during a call says so in words, and still offers Resume.
+    @Test func refusedResumeDuringACallSaysWhy() {
+        let banner = model(.interrupted, error: .cannotResumeYet).banner
+        #expect(banner == .cannotResumeYet)
+        #expect(banner?.text.contains("after the call") == true)
+        #expect(banner?.actionTitle == "Resume")
+    }
+
     @Test func otherStartFailuresSayTryAgain() {
         #expect(model(.idle, error: .sessionActivation).banner == .failed)
         #expect(Model.Banner.failed.text == "Couldn't start recording. Try again.")
