@@ -15,6 +15,10 @@ struct DiagnosticsView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section("Design") {
+                    NavigationLink("Design gallery") { DesignGalleryView() }
+                }
+
                 Section("Audio check") {
                     if let rate = audio.recordingBitRate {
                         HStack {
