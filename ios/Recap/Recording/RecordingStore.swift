@@ -59,6 +59,11 @@ enum StopReason: String {
     case user, low_space, live_activity, intent
 }
 
+extension Notification.Name {
+    /// Posted on the main actor the moment a start is accepted, before the audio session changes.
+    nonisolated static let recordingWillStart = Notification.Name("recap.recordingWillStart")
+}
+
 @MainActor @Observable
 final class RecordingStore {
     enum State: Equatable { case idle, starting, recording, paused, interrupted, finishing }
@@ -187,6 +192,9 @@ final class RecordingStore {
     func start(languageHint hint: LanguageHint? = nil, source: RecordingSource = .appButton, reportsSessionFailure: Bool = true) async {
         guard state == .idle else { return }
         state = .starting
+        // Before the session turns to recording: a meeting playing in the background must stop now,
+        // not when a backgrounded screen next redraws.
+        notificationCenter.post(name: .recordingWillStart, object: nil)
         stoppedForLowSpace = false
         self.source = source
         self.reportsSessionFailure = reportsSessionFailure

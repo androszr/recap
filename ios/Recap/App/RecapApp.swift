@@ -15,6 +15,8 @@ struct RecapApp: App {
     @State private var wasInBackground = false
     @State private var store: RecordingStore
     @State private var recovery = LaunchRecovery()
+    @State private var library: MeetingLibrary
+    @State private var listModel: MeetingListModel
     private let starter: IntentStartCoordinator
 
     init() {
@@ -33,6 +35,9 @@ struct RecapApp: App {
             writer: meetingsWriter
         )
         _store = State(initialValue: store)
+        let library = MeetingLibrary()
+        _library = State(initialValue: library)
+        _listModel = State(initialValue: MeetingListModel(store: library))
 
         // Rescue what a kill or a crash left behind, before the list shows and before a start is accepted.
         let scanner = RecoveryScanner(
@@ -45,6 +50,8 @@ struct RecapApp: App {
         _recovery = State(initialValue: recovery)
         store.holdStarts(until: Task {
             recovery.count = await scanner.scan(excluding: skip).count
+            // Rescued meetings are on disk now, whatever the first reload saw; a scan that found nothing reloads too.
+            library.reload()
             await store.clearOrphans()
         })
 
@@ -92,19 +99,25 @@ struct RecapApp: App {
 
     @ViewBuilder private var homeView: some View {
         #if DEBUG
-        HomePlaceholderView(store: store)
+        MeetingListView(model: listModel, isRecording: store.state != .idle, diagnosticsStore: store)
         #else
-        HomePlaceholderView()
+        MeetingListView(model: listModel, isRecording: store.state != .idle)
         #endif
     }
 
     var body: some Scene {
         WindowGroup {
             homeView
+                .task { library.reload() }
+                .onChange(of: store.state) { _, state in if state == .idle { library.reload() } }
                 .overlay { RecordFlowView(store: store, recoveredCount: recovery.count) }
                 .onOpenURL { url in
                     let route = AppRouter.route(url, scheme: AppRouter.bundleScheme)
                     router.lastRoute = route
+                    if case .meeting = route {
+                        library.reload()
+                        listModel.open(route: route)
+                    }
                     if route == .record {
                         // The app is on screen, so the lock question is settled; a start while recording is ignored.
                         let source = AppRouter.source(for: url)
