@@ -16,5 +16,5 @@
 | `recording_failed` | A recording cannot start or continue | `reason` (`permission_denied` \| `session_activation` \| `no_space` \| `engine_error`), `source` | How often does recording fail, and why? | live |
 | `recording_recovered` | A crashed recording is recovered on launch | `duration_s` (int) | How often does crash recovery save a meeting? | live |
 | `recording_interrupted` | A gap in a recording closes (a call, Siri, an alarm or a lost headset) | `reason` (`interruption` \| `route_change`), `resumed` (`auto` \| `user` \| `live_activity` \| `stopped`), `gap_s` (int) | How often do calls interrupt a meeting, and is one automatic resume enough? | live |
-| `meeting_shared` | A meeting is shared | `what` (`audio`) | What do people share? | planned |
-| `meeting_deleted` | A meeting is deleted | none | How many meetings are deleted? | planned |
+| `meeting_shared` | The share sheet is opened for a meeting (the system gives no completion, so this counts opens) | `what` (`audio`), `source` (`list` \| `detail`) | What do people share? | live |
+| `meeting_deleted` | A meeting is deleted | none | How many meetings are deleted? | live |

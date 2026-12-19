@@ -57,7 +57,7 @@ spawned on judgment when the diff touches its domain through other files.
 
 **Config chain:** `Config/Base.xcconfig` (project-level; the one place for `APP_DISPLAY_NAME`, `APP_BUNDLE_ID`, `APP_GROUP_ID`, `URL_SCHEME`, `ONEDRIVE_FOLDER_NAME`, PostHog key and host, deployment target, Swift settings) -> `Debug.xcconfig` / `Release.xcconfig` (the `Recap` target: its plist and entitlements twin) -> `Local.xcconfig` (git-ignored, `#include?` last line; holds the PostHog key and team id). Plists: `Info.plist` and `Info-Debug.plist` are identical twins, `Widgets-Info.plist` for the extension. Entitlements: Debug and Release twins plus `RecapWidgets.entitlements`, App Group only.
 
-**Entry chain:** `RecapApp` (`ios/Recap/App/RecapApp.swift`) -> `HomePlaceholderView`; `onOpenURL` -> `AppRouter.route(_:scheme:)` (pure; `minutes://record` and `minutes://meeting/<uuid>`, everything else `.ignored`), the last route kept in `AppRouter.State`.
+**Entry chain:** `RecapApp` (`ios/Recap/App/RecapApp.swift`) -> `MeetingListView` (list, `MeetingListModel`, zoom into `MeetingDetailView` with `PlayerModel`); `onOpenURL` -> `AppRouter.route(_:scheme:)` (pure; `minutes://record` and `minutes://meeting/<uuid>`, everything else `.ignored`), the last route kept in `AppRouter.State`.
 
 **Analytics:** `ios/Recap/Support/Analytics.swift` is the one wrapper and the only file importing PostHog. Enabled only with a key, outside tests, and without `analytics.optOut`. Catalogue: `analytics/events.md`.
 

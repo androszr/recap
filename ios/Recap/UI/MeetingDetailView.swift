@@ -1,0 +1,239 @@
+import SwiftUI
+
+/// The meeting screen: what was recorded, a player, share and delete.
+struct MeetingDetailView: View {
+    let row: MeetingRow
+    let model: MeetingListModel
+    let isRecording: Bool
+    let transition: MeetingTransition
+    let namespace: Namespace.ID
+
+    @State private var player = PlayerModel()
+    @State private var confirmingDelete = false
+    @State private var deleteTrigger = 0
+
+    var body: some View {
+        ScrollView {
+            MeetingDetailContent(row: row, player: player, onDelete: { confirmingDelete = true })
+                .padding(.horizontal, Space.l)
+                .padding(.bottom, MeetingListView.recordEntryClearance)
+        }
+        .background(RecapColor.groupedSurface)
+        .navigationTitle(row.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ShareLink(item: row.audioURL) {
+                    Label("Share audio", systemImage: "square.and.arrow.up")
+                }
+                .simultaneousGesture(TapGesture().onEnded {
+                    Analytics.track("meeting_shared", ["what": "audio", "source": "detail"])
+                })
+                .accessibilityLabel("Share audio")
+            }
+        }
+        .modifier(DetailTransition(transition: transition, id: row.id, namespace: namespace))
+        .confirmationDialog("Delete this meeting?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                deleteTrigger += 1
+                model.requestDelete(row.id)
+                model.confirmDelete(source: .detail)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Delete this meeting? It is removed from this iPhone.")
+        }
+        .sensoryFeedback(.warning, trigger: deleteTrigger)
+        .onAppear {
+            Analytics.track("screen_viewed", ["screen": "detail"])
+            if let system = SystemAudioPlayer(url: row.audioURL) { player.load(system) }
+            player.isBlocked = isRecording
+        }
+        .onChange(of: isRecording) { _, recording in player.isBlocked = recording }
+        .onDisappear { player.stop() }
+        .task(id: player.isPlaying) {
+            // Ten times a second, only while playing.
+            while player.isPlaying && !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(100))
+                player.tick()
+            }
+        }
+    }
+}
+
+/// Zoom from the tapped row, or the system's plain slide.
+private struct DetailTransition: ViewModifier {
+    let transition: MeetingTransition
+    let id: UUID
+    let namespace: Namespace.ID
+
+    func body(content: Content) -> some View {
+        switch transition {
+        case .zoom: content.navigationTransition(.zoom(sourceID: id, in: namespace))
+        case .standard: content.navigationTransition(.automatic)
+        }
+    }
+}
+
+/// Everything on the meeting screen below the navigation bar. Separate so screen checks can render it.
+struct MeetingDetailContent: View {
+    let row: MeetingRow
+    let player: PlayerModel
+    var onDelete: () -> Void = {}
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.xl) {
+            header
+            if !row.gaps.isEmpty { gaps }
+            MeetingPlayerView(player: player)
+            Text("Your Mac will transcribe this")
+                .font(.recapBody)
+                .foregroundStyle(.secondary)
+            Button(role: .destructive, action: onDelete) {
+                Label("Delete meeting", systemImage: "trash")
+                    .frame(maxWidth: .infinity, minHeight: Metric.minTapTarget)
+            }
+            .buttonStyle(.glass)
+            .accessibilityLabel("Delete meeting")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, Space.l)
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Text(row.title)
+                .font(.recapTitle)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Text("\(row.dateText), \(row.startText)")
+                .font(.recapBody)
+                .foregroundStyle(RecapColor.textSecondary)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Space.m) { facts }
+                VStack(alignment: .leading, spacing: Space.s) { facts }
+            }
+        }
+    }
+
+    @ViewBuilder private var facts: some View {
+        DurationText(seconds: row.duration, style: .row)
+        PillLabel(hint: row.languageHint)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(LanguagePill.accessibilityLabel(row.languageHint))
+        StatusChip(kind: row.statusKind)
+    }
+
+    private var gaps: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Text("Pauses").font(.recapHeadline).accessibilityAddTraits(.isHeader)
+            ForEach(Array(row.gaps.enumerated()), id: \.offset) { _, gap in
+                Text(MeetingRow.gapLine(gap))
+                    .font(.recapBody)
+                    .foregroundStyle(RecapColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+/// Scrubber, time labels and the glass control row.
+struct MeetingPlayerView: View {
+    let player: PlayerModel
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var backCount = 0
+    @State private var forwardCount = 0
+
+    private var total: TimeInterval { max(player.duration, 1) }
+
+    var body: some View {
+        VStack(spacing: Space.m) {
+            Slider(
+                value: Binding(get: { player.displayTime }, set: { player.scrub(to: $0) }),
+                in: 0...total
+            ) { editing in
+                if editing { player.beginScrub() } else { player.endScrub() }
+            }
+            .disabled(!player.isEnabled)
+            .accessibilityLabel("Position")
+            .accessibilityValue("\(DurationFormat.spoken(seconds: Int(player.displayTime))) of \(DurationFormat.spoken(seconds: Int(player.duration)))")
+
+            HStack {
+                DurationText(seconds: Int(player.displayTime), style: .row)
+                Spacer()
+                DurationText(seconds: Int(max(player.duration - player.displayTime, 0)), style: .row)
+            }
+            .foregroundStyle(RecapColor.textSecondary)
+            .accessibilityHidden(true)
+
+            GlassEffectContainer(spacing: Space.m) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Space.m) { controls }
+                    VStack(spacing: Space.m) { controls }
+                }
+            }
+
+            if player.isBlocked {
+                Text("Playback is off while recording")
+                    .font(.recapCaption)
+                    .foregroundStyle(RecapColor.textSecondary)
+            }
+        }
+        .sensoryFeedback(.impact, trigger: backCount)
+        .sensoryFeedback(.impact, trigger: forwardCount)
+        .sensoryFeedback(.impact(weight: .light), trigger: player.speed)
+        .sensoryFeedback(.selection, trigger: player.scrubEnds)
+    }
+
+    @ViewBuilder private var controls: some View {
+        Button {
+            backCount += 1
+            player.skip(by: -15)
+        } label: {
+            Image(systemName: "gobackward.15")
+                .symbolEffect(.bounce, value: reduceMotion ? 0 : backCount)
+                .frame(minWidth: Metric.minTapTarget, minHeight: Metric.minTapTarget)
+        }
+        .buttonStyle(.glass)
+        .disabled(!player.isEnabled)
+        .accessibilityLabel("Back 15 seconds")
+
+        Button {
+            player.toggle()
+        } label: {
+            Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                .contentTransition(.symbolEffect(.replace))
+                .font(.title2)
+                .frame(minWidth: Metric.minTapTarget, minHeight: Metric.minTapTarget)
+        }
+        .buttonStyle(.glassProminent)
+        .disabled(!player.canPlay)
+        .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
+
+        Button {
+            forwardCount += 1
+            player.skip(by: 15)
+        } label: {
+            Image(systemName: "goforward.15")
+                .symbolEffect(.bounce, value: reduceMotion ? 0 : forwardCount)
+                .frame(minWidth: Metric.minTapTarget, minHeight: Metric.minTapTarget)
+        }
+        .buttonStyle(.glass)
+        .disabled(!player.isEnabled)
+        .accessibilityLabel("Forward 15 seconds")
+
+        Button {
+            player.cycleSpeed()
+        } label: {
+            Text(player.speed.label)
+                .font(.recapHeadline.monospacedDigit())
+                .contentTransition(.numericText())
+                .frame(minWidth: Metric.minTapTarget, minHeight: Metric.minTapTarget)
+        }
+        .buttonStyle(.glass)
+        .disabled(!player.isEnabled)
+        .accessibilityLabel("Speed")
+        .accessibilityValue(player.speed.spoken)
+    }
+}
