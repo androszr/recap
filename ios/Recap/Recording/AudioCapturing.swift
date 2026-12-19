@@ -22,7 +22,13 @@ final class EngineAudioCapture: AudioCapturing {
     private var isRunning = false
 
     func start(onBuffer: @escaping @MainActor (AVAudioPCMBuffer) -> Void) throws {
-        guard !isRunning else { return }
+        if isRunning {
+            // The engine may have stopped itself (a configuration change); only a live one makes this a no-op.
+            if engine.isRunning { return }
+            engine.inputNode.removeTap(onBus: 0)
+            engine.stop()
+            isRunning = false
+        }
         let input = engine.inputNode
         // The phone-call filter changes the sound of a room; never use it.
         try input.setVoiceProcessingEnabled(false)
@@ -42,7 +48,7 @@ final class EngineAudioCapture: AudioCapturing {
     }
 
     func stop() {
-        guard isRunning else { return }
+        guard isRunning || engine.isRunning else { return }
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         isRunning = false

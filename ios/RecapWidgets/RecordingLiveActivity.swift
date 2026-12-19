@@ -7,16 +7,25 @@ import WidgetKit
 struct RecordingLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RecordingActivityAttributes.self) { context in
+            let view = RecordingActivityPresentation(context.state)
             HStack(spacing: 12) {
-                Circle().fill(.red).frame(width: 12, height: 12)
+                Circle().fill(view.timerRunning ? .red : .orange).frame(width: 12, height: 12)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(context.state.isPaused ? "Paused" : "Recording")
+                    Text(view.title)
                         .font(.headline)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
                     RecordingTimerText(state: context.state)
                         .font(.title2)
                 }
                 Spacer()
+                if view.showsResume {
+                    Button(intent: ResumeRecordingIntent()) {
+                        Label("Resume", systemImage: "play.fill")
+                    }
+                    .tint(.green)
+                }
                 Button(intent: StopRecordingIntent()) {
                     Label("Stop", systemImage: "stop.fill")
                 }
@@ -26,26 +35,39 @@ struct RecordingLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label(context.state.isPaused ? "Paused" : "Recording", systemImage: "record.circle")
-                        .foregroundStyle(.red)
+                    let view = RecordingActivityPresentation(context.state)
+                    Label(view.title, systemImage: view.compactSymbol)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                        .foregroundStyle(view.timerRunning ? .red : .orange)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     RecordingTimerText(state: context.state)
                         .font(.title3)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    Button(intent: StopRecordingIntent()) {
-                        Label("Stop", systemImage: "stop.fill")
+                    HStack {
+                        if RecordingActivityPresentation(context.state).showsResume {
+                            Button(intent: ResumeRecordingIntent()) {
+                                Label("Resume", systemImage: "play.fill")
+                            }
+                            .tint(.green)
+                        }
+                        Button(intent: StopRecordingIntent()) {
+                            Label("Stop", systemImage: "stop.fill")
+                        }
+                        .tint(.red)
                     }
-                    .tint(.red)
                 }
             } compactLeading: {
-                Image(systemName: "record.circle").foregroundStyle(.red)
+                let view = RecordingActivityPresentation(context.state)
+                Image(systemName: view.compactSymbol).foregroundStyle(view.timerRunning ? .red : .orange)
             } compactTrailing: {
                 RecordingTimerText(state: context.state)
                     .frame(maxWidth: 56)
             } minimal: {
-                Circle().fill(.red).frame(width: 10, height: 10)
+                Image(systemName: RecordingActivityPresentation(context.state).compactSymbol)
+                    .foregroundStyle(RecordingActivityPresentation(context.state).timerRunning ? .red : .orange)
             }
         }
     }
@@ -57,7 +79,7 @@ private struct RecordingTimerText: View {
     var body: some View {
         Text(
             timerInterval: state.timerReference...Date.distantFuture,
-            pauseTime: state.isPaused ? state.timerReference + state.pausedElapsed : nil,
+            pauseTime: (state.isPaused || state.interrupted) ? state.timerReference + state.pausedElapsed : nil,
             countsDown: false,
             showsHours: false
         )

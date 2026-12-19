@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import Testing
 @testable import Recap
@@ -10,6 +11,7 @@ private final class Harness {
     let activity = FakeLiveActivity()
     let clock = FakeClock()
     let log = EventLog()
+    let center = NotificationCenter()
     let shared: SharedState
     let defaults: UserDefaults
     var freeBytes: Int64 = 500_000_000
@@ -35,6 +37,7 @@ private final class Harness {
             shared: shared,
             defaults: defaults,
             languageHint: .pl,
+            notificationCenter: center,
             track: { [log] name, properties in log.events.append((name, properties)) }
         )
     }
@@ -55,6 +58,29 @@ private final class Harness {
     func run(_ seconds: Int) {
         capture.emit(seconds: seconds)
         clock.advance(TimeInterval(seconds))
+    }
+
+    func interruptionBegan() {
+        center.post(name: AVAudioSession.interruptionNotification, object: nil, userInfo: [
+            AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue,
+        ])
+    }
+
+    func interruptionEnded(shouldResume: Bool) {
+        center.post(name: AVAudioSession.interruptionNotification, object: nil, userInfo: [
+            AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.ended.rawValue,
+            AVAudioSessionInterruptionOptionKey: shouldResume ? AVAudioSession.InterruptionOptions.shouldResume.rawValue : 0,
+        ])
+    }
+
+    func engineConfigurationChanged() {
+        center.post(name: .AVAudioEngineConfigurationChange, object: nil)
+    }
+
+    func headsetLost() {
+        center.post(name: AVAudioSession.routeChangeNotification, object: nil, userInfo: [
+            AVAudioSessionRouteChangeReasonKey: AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue,
+        ])
     }
 
     deinit { try? FileManager.default.removeItem(at: root) }
@@ -269,5 +295,206 @@ struct RecordingStoreTests {
             let keys = Set(event.properties.keys)
             #expect(keys == allowed[event.name], "\(event.name) carried \(keys)")
         }
+    }
+
+    // MARK: Interruptions
+
+    @Test func stopWhileInterruptedWritesMeeting() async throws {
+        let h = Harness()
+        await h.store.start()
+        h.run(40)
+        h.interruptionBegan()
+        await h.store.waitUntilSettled()
+        #expect(h.store.state == .interrupted)
+        #expect(!h.capture.isCapturing)
+        h.clock.advance(60)
+        await h.store.stop(reason: .user)
+
+        #expect(h.store.state == .idle)
+        let folder = try #require(h.meetingFolders().first)
+        for name in ["audio.m4a", "meta.json", "DONE.json"] {
+            #expect(FileManager.default.fileExists(atPath: folder.appending(path: name).path))
+        }
+        let meta = try h.meta(of: folder)
+        #expect(meta.gaps.count == 1)
+        let gap = try #require(meta.gaps.first)
+        #expect(gap.reason == .interruption)
+        #expect(abs(gap.startS - 40) < 1 && abs(gap.endS - 100) < 1)
+        #expect(abs(meta.durationS - 40) <= 1)
+        #expect(h.log.last("recording_stopped")?["gap_count"] as? Int == 1)
+        #expect(h.log.last("recording_interrupted")?["resumed"] as? String == "stopped")
+        #expect(h.inProgressFolders().isEmpty)
+    }
+
+    @Test func interruptionKeepsLiveActivity() async {
+        let h = Harness()
+        await h.store.start()
+        h.run(5)
+        h.interruptionBegan()
+        await h.store.waitUntilSettled()
+        #expect(h.activity.updates.last?.interrupted == true)
+        #expect(h.activity.endCount == 0)
+        #expect(h.shared.active)
+        await h.store.stop(reason: .user)
+        #expect(h.activity.endCount == 1)
+        #expect(h.shared.active == false)
+    }
+
+    @Test func resumeFailureWaitsForUser() async {
+        let h = Harness()
+        await h.store.start()
+        h.run(5)
+        h.interruptionBegan()
+        await h.store.waitUntilSettled()
+        h.session.failOnActivate = true
+        h.interruptionEnded(shouldResume: true)
+        await h.store.waitUntilSettled()
+        #expect(h.store.state == .interrupted)
+        #expect(h.activity.updates.last?.interrupted == true)
+        h.session.failOnActivate = false
+        await h.store.resume()
+        #expect(h.store.state == .recording)
+        #expect(h.capture.isCapturing)
+        #expect(h.activity.updates.last?.interrupted == false)
+        #expect(h.log.last("recording_interrupted")?["resumed"] as? String == "user")
+        await h.store.stop(reason: .user)
+    }
+
+    @Test func elapsedExcludesInterruption() async {
+        let h = Harness()
+        await h.store.start()
+        h.run(10)
+        h.interruptionBegan()
+        await h.store.waitUntilSettled()
+        h.clock.advance(30)
+        h.interruptionEnded(shouldResume: true)
+        await h.store.waitUntilSettled()
+        #expect(h.store.state == .recording)
+        h.run(5)
+        #expect(abs(h.store.elapsed - 15) < 0.5)
+        await h.store.stop(reason: .user)
+    }
+
+    @Test func firstInterruptionResumesOnItsOwnSecondAsks() async throws {
+        let h = Harness()
+        await h.store.start()
+        h.run(10)
+        h.interruptionBegan()
+        await h.store.waitUntilSettled()
+        h.clock.advance(20)
+        h.interruptionEnded(shouldResume: true)
+        await h.store.waitUntilSettled()
+        #expect(h.store.state == .recording)
+        #expect(h.capture.isCapturing)
+        #expect(h.log.last("recording_interrupted")?["resumed"] as? String == "auto")
+        h.run(10)
+        h.interruptionBegan()
+        await h.store.waitUntilSettled()
+        h.clock.advance(20)
+        h.interruptionEnded(shouldResume: true)
+        await h.store.waitUntilSettled()
+        #expect(h.store.state == .interrupted)
+        await h.store.stop(reason: .user)
+        let meta = try h.meta(of: try #require(h.meetingFolders().first))
+        #expect(meta.gaps.count == 2)
+        #expect(h.log.events.filter { $0.name == "recording_interrupted" }.count == 2)
+    }
+
+    @Test func lostHeadsetKeepsRecordingWithoutGap() async throws {
+        let h = Harness()
+        await h.store.start()
+        h.run(10)
+        h.headsetLost()
+        await h.store.waitUntilSettled()
+        #expect(h.store.state == .recording)
+        #expect(h.capture.isCapturing)
+        #expect(h.capture.startCount == 2)
+        h.run(5)
+        await h.store.stop(reason: .user)
+        let meta = try h.meta(of: try #require(h.meetingFolders().first))
+        #expect(meta.gaps.isEmpty)
+        #expect(h.log.names().contains("recording_interrupted") == false)
+    }
+
+    @Test func callWhilePausedAddsNoGap() async throws {
+        let h = Harness()
+        await h.store.start()
+        h.run(10)
+        await h.store.pause()
+        h.interruptionBegan()
+        await h.store.waitUntilSettled()
+        h.clock.advance(15)
+        h.interruptionEnded(shouldResume: true)
+        await h.store.waitUntilSettled()
+        #expect(h.store.state == .paused)
+        await h.store.resume()
+        #expect(h.store.state == .recording)
+        await h.store.stop(reason: .user)
+        let meta = try h.meta(of: try #require(h.meetingFolders().first))
+        #expect(meta.gaps.isEmpty)
+    }
+
+    @Test func engineConfigurationChangeRestartsCapture() async throws {
+        let h = Harness()
+        await h.store.start()
+        h.run(10)
+        h.engineConfigurationChanged()
+        await h.store.waitUntilSettled()
+        #expect(h.store.state == .recording)
+        #expect(h.capture.isCapturing)
+        #expect(h.capture.startCount == 2)
+        h.run(5)
+        await h.store.stop(reason: .user)
+        let meta = try h.meta(of: try #require(h.meetingFolders().first))
+        #expect(meta.gaps.isEmpty)
+    }
+
+    @Test func engineConfigurationChangeFailureWaitsWithRouteChangeGap() async throws {
+        let h = Harness()
+        await h.store.start()
+        h.run(10)
+        h.session.failOnActivate = true
+        h.engineConfigurationChanged()
+        await h.store.waitUntilSettled()
+        #expect(h.store.state == .interrupted)
+        #expect(h.activity.updates.last?.interrupted == true)
+        h.clock.advance(20)
+        h.session.failOnActivate = false
+        await h.store.resume()
+        await h.store.stop(reason: .user)
+        let meta = try h.meta(of: try #require(h.meetingFolders().first))
+        #expect(meta.gaps.first?.reason == .routeChange)
+    }
+
+    @Test func resumeFailureShowsDistinctErrorAndKeepsCard() async {
+        let h = Harness()
+        await h.store.start()
+        h.run(5)
+        h.interruptionBegan()
+        await h.store.waitUntilSettled()
+        let updates = h.activity.updates.count
+        h.session.failOnActivate = true
+        await h.store.resume()
+        #expect(h.store.state == .interrupted)
+        #expect(h.store.error == .cannotResumeYet)
+        #expect(h.activity.updates.count == updates + 1)
+        #expect(h.activity.updates.last?.interrupted == true)
+        h.session.failOnActivate = false
+        await h.store.resume()
+        #expect(h.store.error == nil)
+        await h.store.stop(reason: .user)
+    }
+
+    @Test func orphanedCardsEndedAtLaunchOnlyWhenIdle() async {
+        let h = Harness()
+        h.shared.active = true
+        await h.store.clearOrphans()
+        #expect(h.activity.orphanSweeps == 1)
+        #expect(h.shared.active == false)
+        await h.store.start()
+        await h.store.clearOrphans()
+        #expect(h.activity.orphanSweeps == 1)
+        #expect(h.shared.active)
+        await h.store.stop(reason: .user)
     }
 }

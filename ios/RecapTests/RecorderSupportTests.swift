@@ -51,8 +51,12 @@ struct RecorderSupportTests {
         #expect(session.gaps.isEmpty)
     }
 
-    @Test func sessionFileWithoutIDIsRejected() {
-        #expect(throws: DecodingError.self) { try JSONDecoder().decode(SessionFile.self, from: Data("{}".utf8)) }
+    @Test func sessionFileWithoutIDDecodesWithEmptyID() throws {
+        // Recovery fills the id from the folder name; everything else keeps its default.
+        let session = try JSONDecoder().decode(SessionFile.self, from: Data("{}".utf8))
+        #expect(session.id.isEmpty)
+        #expect(session.languageHint == .pl)
+        #expect(session.gaps.isEmpty)
     }
 
     @Test func contentStateDecodesEmptyJSON() throws {
