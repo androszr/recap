@@ -91,6 +91,8 @@ final class RecordingStore {
     @ObservationIgnored private var pausedTotal: TimeInterval = 0
     @ObservationIgnored private var pausedSince: Date?
     @ObservationIgnored private var stopRequested = false
+    /// Set when a write failure ends the recording, so that stop reports one failure and no clean stop.
+    @ObservationIgnored private var endedByEngineError = false
     @ObservationIgnored private var stopTask: Task<Void, Never>?
 
     init(
@@ -181,6 +183,7 @@ final class RecordingStore {
         pausedTotal = 0
         pausedSince = nil
         stopRequested = false
+        endedByEngineError = false
         meter.reset()
 
         do {
@@ -227,8 +230,7 @@ final class RecordingStore {
             }
         } catch {
             stopRequested = true
-            self.error = .engineError
-            track("recording_failed", ["reason": RecordingError.engineError.eventReason, "source": "app_button"])
+            endedByEngineError = true
             stopTask = Task { await self.stop(reason: .user) }
             return
         }
@@ -325,7 +327,8 @@ final class RecordingStore {
         pausedSince = nil
         state = .idle
 
-        if failed {
+        if failed || endedByEngineError {
+            endedByEngineError = false
             error = .engineError
             track("recording_failed", ["reason": RecordingError.engineError.eventReason, "source": "app_button"])
         } else {

@@ -5,7 +5,9 @@ nonisolated enum AudioStitcher {
     enum Error: Swift.Error { case nothingReadable, exportFailed }
 
     /// Returns the length of the joined sound. A chunk with no readable audio is dropped, never fatal.
-    static func stitch(chunks: [URL], to output: URL) async throws -> TimeInterval {
+    /// `@concurrent`: with approachable concurrency a plain `nonisolated async` runs on the caller's actor,
+    /// and the re-encode fallback would then hold the main actor for the length of the meeting.
+    @concurrent static func stitch(chunks: [URL], to output: URL) async throws -> TimeInterval {
         let composition = AVMutableComposition()
         guard let track = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else {
             throw Error.exportFailed
