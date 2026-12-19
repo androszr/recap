@@ -9,6 +9,8 @@
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.widgetkit-extension</string>
 	</dict>
+	<key>URLScheme</key>
+	<string>$(URL_SCHEME)</string>
 	<key>AppGroupID</key>
 	<string>$(APP_GROUP_ID)</string>
 </dict>

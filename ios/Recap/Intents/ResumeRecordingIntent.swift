@@ -19,7 +19,6 @@ final class RecordingResumeCoordinator: @unchecked Sendable {
 /// `AudioRecordingIntent` lets the microphone start again from a locked phone.
 struct ResumeRecordingIntent: AudioRecordingIntent, LiveActivityIntent {
     static let title: LocalizedStringResource = "Resume recording"
-    static let openAppWhenRun = false
 
     /// Resolved in the app process only; the widget build never reads it.
     @Dependency var coordinator: RecordingResumeCoordinator

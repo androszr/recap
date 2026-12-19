@@ -5,5 +5,7 @@ import WidgetKit
 struct RecapWidgetsBundle: WidgetBundle {
     var body: some Widget {
         RecordingLiveActivity()
+        RecordControl()
+        RecordWidget()
     }
 }

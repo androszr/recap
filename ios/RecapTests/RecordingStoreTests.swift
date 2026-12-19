@@ -16,6 +16,7 @@ private final class Harness {
     let defaults: UserDefaults
     var freeBytes: Int64 = 500_000_000
     var permission = true
+    var tapCardEnds = 0
     var store: RecordingStore!
 
     var meetingsRoot: URL { root.appending(path: "Meetings", directoryHint: .isDirectory) }
@@ -38,6 +39,7 @@ private final class Harness {
             defaults: defaults,
             languageHint: .pl,
             notificationCenter: center,
+            endTapCard: { [unowned self] in self.tapCardEnds += 1 },
             track: { [log] name, properties in log.events.append((name, properties)) }
         )
     }
@@ -124,6 +126,20 @@ struct RecordingStoreTests {
         await h.store.stop(reason: .user)
         let folder = try #require(h.meetingFolders().first)
         #expect(try h.meta(of: folder).languageHint == .mixed)
+    }
+
+    @Test func anyStartEndsTheTapToStartCard() async {
+        let h = Harness()
+        await h.store.start()
+        #expect(h.store.state == .recording)
+        #expect(h.tapCardEnds == 1)
+    }
+
+    @Test func aRefusedStartLeavesTheTapToStartCard() async {
+        let h = Harness()
+        h.permission = false
+        await h.store.start()
+        #expect(h.tapCardEnds == 0)
     }
 
     @Test func doubleStartIgnored() async {

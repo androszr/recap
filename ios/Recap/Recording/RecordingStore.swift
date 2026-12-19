@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 import Observation
+import UIKit
 
 protocol AudioSessionControlling: AnyObject {
     func activate() throws
@@ -86,6 +87,13 @@ final class RecordingStore {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let track: (String, [String: any Sendable]) -> Void
     @ObservationIgnored private let notificationCenter: NotificationCenter
+    @ObservationIgnored private let isLocked: () -> Bool
+    /// Ends the "Tap to start" card; every start, from any button, passes through it.
+    @ObservationIgnored private let endTapCard: () async -> Void
+    /// Where the current (or last attempted) recording was started from.
+    @ObservationIgnored private var source: RecordingSource = .appButton
+    /// When false, a refused microphone session is left for the intent coordinator to count.
+    @ObservationIgnored private var reportsSessionFailure = true
 
     @ObservationIgnored private var chunks: ChunkWriter?
     @ObservationIgnored private var meter = AudioLevelMeter()
@@ -119,6 +127,8 @@ final class RecordingStore {
         defaults: UserDefaults = .standard,
         languageHint: LanguageHint? = nil,
         notificationCenter: NotificationCenter = .default,
+        isLocked: @escaping () -> Bool = { !UIApplication.shared.isProtectedDataAvailable },
+        endTapCard: @escaping () async -> Void = { await TapToStartCard.end() },
         track: @escaping (String, [String: any Sendable]) -> Void = { Analytics.track($0, $1) }
     ) {
         self.capture = capture
@@ -133,6 +143,8 @@ final class RecordingStore {
         self.defaults = defaults
         self.languageHint = languageHint ?? LanguageHint.storedDefault(in: defaults)
         self.track = track
+        self.isLocked = isLocked
+        self.endTapCard = endTapCard
         self.notificationCenter = notificationCenter
     }
 
@@ -170,9 +182,11 @@ final class RecordingStore {
 
     // MARK: Start
 
-    func start(languageHint hint: LanguageHint? = nil) async {
+    func start(languageHint hint: LanguageHint? = nil, source: RecordingSource = .appButton, reportsSessionFailure: Bool = true) async {
         guard state == .idle else { return }
         state = .starting
+        self.source = source
+        self.reportsSessionFailure = reportsSessionFailure
         error = nil
         await startupGate?.value
         if let hint { languageHint = hint }
@@ -234,11 +248,8 @@ final class RecordingStore {
         shared.startedAt = began
         state = .recording
         subscribe()
-        track("recording_started", [
-            "source": "app_button",
-            "language_hint": languageHint.rawValue,
-            "locked": false,
-        ])
+        await endTapCard()
+        track("recording_started", RecordingEvents.started(source: source, languageHint: languageHint, locked: isLocked()))
     }
 
     private func refuse(_ reason: RecordingError, deactivate: Bool = true) {
@@ -246,7 +257,8 @@ final class RecordingStore {
         error = reason
         state = .idle
         level = 0
-        track("recording_failed", ["reason": reason.eventReason, "source": "app_button"])
+        if reason == .sessionActivation && !reportsSessionFailure { return }
+        track("recording_failed", RecordingEvents.failed(reason: reason.eventReason, source: source))
     }
 
     // MARK: Buffers
@@ -381,7 +393,7 @@ final class RecordingStore {
         if failed || endedByEngineError {
             endedByEngineError = false
             error = .engineError
-            track("recording_failed", ["reason": RecordingError.engineError.eventReason, "source": "app_button"])
+            track("recording_failed", RecordingEvents.failed(reason: RecordingError.engineError.eventReason, source: source))
         } else {
             track("recording_stopped", [
                 "duration_s": Int(duration.rounded()),
@@ -514,5 +526,12 @@ final class RecordingStore {
         return withUnsafeBytes(of: &info.machine) { raw in
             String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self)
         }
+    }
+}
+
+extension RecordingStore: RecordingControlling {
+    /// The start the intents use: a refused microphone session is counted by the coordinator, not here.
+    func start(source: RecordingSource) async {
+        await start(languageHint: nil, source: source, reportsSessionFailure: false)
     }
 }

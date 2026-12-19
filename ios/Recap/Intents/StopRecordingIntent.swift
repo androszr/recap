@@ -19,7 +19,6 @@ final class RecordingStopCoordinator: @unchecked Sendable {
 
 struct StopRecordingIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Stop recording"
-    static let openAppWhenRun = false
 
     /// Resolved in the app process only; the widget build never reads it.
     @Dependency var coordinator: RecordingStopCoordinator
