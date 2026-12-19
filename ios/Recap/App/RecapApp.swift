@@ -13,7 +13,7 @@ struct RecapApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @State private var router = AppRouter.State()
     @State private var wasInBackground = false
-    @AppStorage("onboarding.completed") private var onboardingCompleted = false
+    @AppStorage(OnboardingModel.completedKey) private var onboardingCompleted = false
     @State private var store: RecordingStore
     @State private var recovery = LaunchRecovery()
     @State private var library: MeetingLibrary
@@ -114,7 +114,9 @@ struct RecapApp: App {
                 .task { library.reload() }
                 .onChange(of: store.state) { _, state in if state == .idle { library.reload() } }
                 .overlay { RecordFlowView(store: store, recoveredCount: recovery.count) }
-                .fullScreenCover(isPresented: Binding(get: { !onboardingCompleted }, set: { _ in })) {
+                .fullScreenCover(isPresented: Binding(
+                    get: { OnboardingModel.shouldPresent(completed: onboardingCompleted, recording: store.state != .idle) },
+                    set: { _ in })) {
                     OnboardingHost()
                 }
                 .onOpenURL { url in

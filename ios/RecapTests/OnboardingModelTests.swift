@@ -61,6 +61,13 @@ struct OnboardingModelTests {
         #expect(OnboardingModel.shouldShow(defaults) == false)
     }
 
+    @Test func coverNeverHidesARecording() {
+        #expect(OnboardingModel.shouldPresent(completed: false, recording: false))
+        #expect(OnboardingModel.shouldPresent(completed: false, recording: true) == false)
+        #expect(OnboardingModel.shouldPresent(completed: true, recording: false) == false)
+        #expect(OnboardingModel.shouldPresent(completed: true, recording: true) == false)
+    }
+
     @Test func advanceAndBackClamp() {
         let (defaults, cleanup) = suite()
         defer { cleanup() }
