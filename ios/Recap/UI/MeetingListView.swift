@@ -55,10 +55,13 @@ struct MeetingListView: View {
     @Bindable var model: MeetingListModel
     let isRecording: Bool
     #if DEBUG
-    /// Test builds only: the device spike's Diagnostics screen. Route step 10 moves it to Settings.
+    /// Test builds only: the device spike's Diagnostics screen, reached from Settings.
     var diagnosticsStore: RecordingStore?
-    @State private var showDiagnostics = false
     #endif
+    /// Told when the default language changes in Settings, so the next recording starts with it.
+    var onDefaultLanguageChange: ((LanguageHint) -> Void)?
+    @State private var settingsModel: SettingsModel?
+    @State private var showSettings = false
 
     @Namespace private var namespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -77,18 +80,27 @@ struct MeetingListView: View {
                             transition: MeetingTransition.choose(reduceMotion: reduceMotion), namespace: namespace)
                     }
                 }
-                #if DEBUG
                 .toolbar {
-                    if diagnosticsStore != nil {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button("Diagnostics", systemImage: "stethoscope") { showDiagnostics = true }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            settingsModel = SettingsModel(onLanguageChange: onDefaultLanguageChange)
+                            showSettings = true
+                        } label: {
+                            Image(systemName: "gearshape")
                         }
+                        .buttonStyle(.glass)
+                        .accessibilityLabel("Settings")
                     }
                 }
-                .sheet(isPresented: $showDiagnostics) {
-                    if let diagnosticsStore { DiagnosticsView(store: diagnosticsStore) }
+                .sheet(isPresented: $showSettings, onDismiss: { settingsModel?.commitPendingReplay() }) {
+                    if let settings = settingsModel {
+                    #if DEBUG
+                    SettingsView(model: settings, diagnosticsStore: diagnosticsStore)
+                    #else
+                    SettingsView(model: settings)
+                    #endif
+                    }
                 }
-                #endif
         }
         .confirmationDialog(
             "Delete this meeting?",

@@ -110,11 +110,16 @@
 			UI/MeetingListModel.swift,
 			UI/MeetingListView.swift,
 			UI/MeetingTransition.swift,
+			UI/MicrophonePermission.swift,
+			UI/OnboardingModel.swift,
+			UI/OnboardingView.swift,
 			UI/PlayerModel.swift,
 			UI/RecordEntryView.swift,
 			UI/RecordFlowView.swift,
 			UI/RecordingScreenModel.swift,
 			UI/RecordingView.swift,
+			UI/SettingsModel.swift,
+			UI/SettingsView.swift,
 		);
 		target = 2E21AC6483884D995CD3FCDD /* RecapWidgets */;
 	};
