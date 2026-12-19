@@ -24,6 +24,7 @@ struct RecordingLiveActivity: Widget {
                     if LiveActivityTimerModel(state) != .needsTap {
                         RecordingTimerText(state: state)
                             .font(.title2)
+                            .minimumScaleFactor(0.7)
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -38,10 +39,12 @@ struct RecordingLiveActivity: Widget {
                 if LiveActivityTimerModel(state) != .needsTap {
                     RecordingTimerText(state: state)
                         .frame(maxWidth: 56)
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 }
             } minimal: {
                 Image(systemName: view.compactSymbol)
                     .foregroundStyle(view.timerRunning ? .red : .secondary)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .accessibilityLabel(view.title)
             }
             .widgetURL(LiveActivityLinks.url(for: state))
@@ -63,17 +66,9 @@ private struct LockScreenCard: View {
     var body: some View {
         let view = RecordingActivityPresentation(state, isStale: isStale)
         let card = VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Label(view.title, systemImage: view.compactSymbol)
-                    .font(.headline)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                    .foregroundStyle(view.timerRunning ? .red : .primary)
-                Spacer()
-                if LiveActivityTimerModel(state) != .needsTap {
-                    RecordingTimerText(state: state)
-                        .font(.title)
-                }
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) { header(view, spacer: true) }
+                VStack(alignment: .leading, spacing: 4) { header(view, spacer: false) }
             }
             ControlButtons(state: state)
         }
@@ -83,6 +78,22 @@ private struct LockScreenCard: View {
             card.widgetURL(url)
         } else {
             card
+        }
+    }
+}
+
+private extension LockScreenCard {
+    @ViewBuilder func header(_ view: RecordingActivityPresentation, spacer: Bool) -> some View {
+        Label(view.title, systemImage: view.compactSymbol)
+            .font(.headline)
+            .lineLimit(2)
+            .minimumScaleFactor(0.7)
+            .foregroundStyle(view.timerRunning ? .red : .primary)
+        if spacer { Spacer() }
+        if LiveActivityTimerModel(state) != .needsTap {
+            RecordingTimerText(state: state)
+                .font(.title)
+                .minimumScaleFactor(0.7)
         }
     }
 }
@@ -130,14 +141,19 @@ private struct RecordingTimerText: View {
             switch LiveActivityTimerModel(state) {
             case .running(let since):
                 Text(timerInterval: since...Date.distantFuture, countsDown: false, showsHours: false)
+                    .accessibilityLabel("Recording time")
+                    .accessibilityValue(Text(timerInterval: since...Date.distantFuture, countsDown: false, showsHours: false))
             case .paused(let elapsed), .waitingAfterCall(let elapsed):
                 Text(Self.frozen(elapsed))
+                    .accessibilityLabel("Recording time")
+                    .accessibilityValue(Text(Self.frozen(elapsed)))
             case .needsTap:
                 EmptyView()
             }
         }
         .monospacedDigit()
         .contentTransition(.numericText())
+        .accessibilityAddTraits(.updatesFrequently)
     }
 
     private static func frozen(_ elapsed: TimeInterval) -> String {

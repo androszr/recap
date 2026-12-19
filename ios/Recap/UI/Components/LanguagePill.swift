@@ -35,7 +35,10 @@ struct LanguagePill: View {
             PillLabel(hint: selection)
         }
         .haptic(.selection, trigger: selection)
-        .accessibilityLabel(Self.accessibilityLabel(selection))
+        .accessibilityIdentifier(AccessibilityID.languagePill)
+        .accessibilityLabel("Meeting language")
+        .accessibilityValue(Self.name(selection))
+        .accessibilityHint("Double-tap to change")
     }
 }
 
