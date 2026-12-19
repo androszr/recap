@@ -9,15 +9,17 @@ struct RecordingScreenModel: Equatable, Sendable {
     enum HapticCue: Equatable, Sendable { case start, pause, resume, stop, warning }
 
     enum Banner: Equatable, Sendable {
-        case pausedByCall, recovered, noSpace, lowSpaceStopped, micDenied, failed
+        case pausedByCall, cannotResumeYet, recovered, noSpace, lowSpaceStopped, micDenied, liveActivitiesOff, failed
 
         var text: String {
             switch self {
             case .pausedByCall: "Paused by a call"
+            case .cannotResumeYet: RecordingError.cannotResumeYet.message
             case .recovered: "We rescued a recording that was cut off."
             case .noSpace: "Not enough free space to record — free up at least 200 MB."
             case .lowSpaceStopped: "Stopped early: your iPhone is almost full. The meeting was saved."
             case .micDenied: "Bob Recap can't use the microphone."
+            case .liveActivitiesOff: RecordingError.liveActivityUnavailable.message
             case .failed: "Couldn't start recording. Try again."
             }
         }
@@ -25,8 +27,8 @@ struct RecordingScreenModel: Equatable, Sendable {
         /// The button beside the message, if it has one.
         var actionTitle: String? {
             switch self {
-            case .pausedByCall: "Resume"
-            case .micDenied: "Open Settings"
+            case .pausedByCall, .cannotResumeYet: "Resume"
+            case .micDenied, .liveActivitiesOff: "Open Settings"
             default: nil
             }
         }
@@ -112,7 +114,8 @@ struct RecordingScreenModel: Equatable, Sendable {
     private var shownBanner: Banner? {
         switch phase {
         case .interrupted:
-            return .pausedByCall
+            // A refused Resume says why in words, not only with a warning tap.
+            return error == .cannotResumeYet ? .cannotResumeYet : .pausedByCall
         case .recording, .paused, .finishing:
             return nil
         case .entry:
@@ -120,6 +123,7 @@ struct RecordingScreenModel: Equatable, Sendable {
                 switch error {
                 case .noSpace: return .noSpace
                 case .permissionDenied: return .micDenied
+                case .liveActivityUnavailable: return .liveActivitiesOff
                 default: return .failed
                 }
             }
