@@ -66,6 +66,8 @@ final class RecordingStore {
     private(set) var state: State = .idle
     private(set) var level: Float = 0
     private(set) var error: RecordingError?
+    /// True after a recording ended because the phone was nearly full; cleared by the next start.
+    private(set) var stoppedForLowSpace = false
     private(set) var languageHint: LanguageHint
     /// Called with every published level value (15 a second while recording).
     @ObservationIgnored var onLevel: ((Float) -> Void)?
@@ -185,6 +187,7 @@ final class RecordingStore {
     func start(languageHint hint: LanguageHint? = nil, source: RecordingSource = .appButton, reportsSessionFailure: Bool = true) async {
         guard state == .idle else { return }
         state = .starting
+        stoppedForLowSpace = false
         self.source = source
         self.reportsSessionFailure = reportsSessionFailure
         error = nil
@@ -338,6 +341,7 @@ final class RecordingStore {
         guard state == .recording || state == .paused || state == .interrupted else { return }
         let now = clock.now()
         let duration = elapsed(at: now)
+        stoppedForLowSpace = reason == .low_space
         unsubscribe()
         apply(.stopped, at: now)
         state = .finishing
