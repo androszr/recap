@@ -70,6 +70,11 @@ nonisolated struct MeetingFolderWriter: Sendable {
             if name.hasPrefix(".") && name.hasSuffix(".tmp") { try fileSystem.removeItem(at: stray) }
         }
 
+        // A rewrite drops the previous revision's DONE.json first, so a crash before the new one lands
+        // leaves a folder that reads as incomplete rather than complete with a stale manifest.
+        let doneURL = folder.appending(path: MeetingFolder.doneFile)
+        if fileSystem.fileExists(at: doneURL) { try fileSystem.removeItem(at: doneURL) }
+
         let audioURL = folder.appending(path: MeetingFolder.audioFile)
         try fileSystem.copyAtomically(from: audio, to: audioURL)
 
@@ -84,7 +89,7 @@ nonisolated struct MeetingFolderWriter: Sendable {
         )
         let doneEncoder = JSONEncoder()
         doneEncoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try fileSystem.writeAtomically(try doneEncoder.encode(manifest), to: folder.appending(path: MeetingFolder.doneFile))
+        try fileSystem.writeAtomically(try doneEncoder.encode(manifest), to: doneURL)
 
         MeetingRevisionWritten(folder: folder, revision: revision).post(on: notificationCenter)
         return folder

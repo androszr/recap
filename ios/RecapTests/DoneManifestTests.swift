@@ -75,6 +75,22 @@ struct DoneManifestTests {
         #expect(posted == 0)
     }
 
+    @Test func aFailedRewriteLeavesNoStaleDone() throws {
+        let root = try makeTempRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let meta = sampleMeta()
+        let folder = try MeetingFolderWriter(root: root, notificationCenter: NotificationCenter()).write(audio: audio, meta: meta)
+        #expect(FileManager.default.fileExists(atPath: folder.appending(path: "DONE.json").path()))
+
+        let fake = RecordingFileSystem()
+        fake.failOn = "meta.json"
+        let rewriter = MeetingFolderWriter(root: root, fileSystem: fake, notificationCenter: NotificationCenter())
+        var retitled = meta
+        retitled.title = "Renamed"
+        #expect(throws: (any Error).self) { try rewriter.write(audio: audio, meta: retitled, revision: 2) }
+        #expect(!FileManager.default.fileExists(atPath: folder.appending(path: "DONE.json").path()))
+    }
+
     @Test func oneWritePostsOneRevisionNotification() throws {
         let center = NotificationCenter()
         var received: [MeetingRevisionWritten] = []
