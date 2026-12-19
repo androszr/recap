@@ -101,6 +101,37 @@ class CheckKeychainGroupTests(unittest.TestCase):
         self.assertEqual(result.stdout, '')
         self.assertEqual(result.stderr, '')
 
+    def test_no_arguments_reads_the_debug_twin_by_role(self) -> None:
+        config = os.path.join(self.tmp, 'ios', 'Config')
+        os.makedirs(config)
+        with open(os.path.join(config, 'Recap-Debug.entitlements'), 'w', encoding='utf-8') as handle:
+            handle.write('<plist><dict></dict></plist>\n')
+        result = run(cwd=self.tmp)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(result.stdout, '')
+
+    def test_no_arguments_bites_through_the_debug_name(self) -> None:
+        config = os.path.join(self.tmp, 'ios', 'Config')
+        os.makedirs(config)
+        names = ('Recap-Release.entitlements', 'Info.plist', 'Info-Debug.plist')
+        with open(os.path.join(config, 'Recap-Debug.entitlements'), 'w', encoding='utf-8') as handle:
+            handle.write(f'<string>{TOKEN}</string>\n')
+        for name in names:
+            with open(os.path.join(config, name), 'w', encoding='utf-8') as handle:
+                handle.write('<plist><dict></dict></plist>\n')
+        result = run(cwd=self.tmp)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(len(self.errors(result)), 3, result.stdout)
+        for name in names:
+            self.assertIn(name, result.stdout)
+
+    def test_a_missing_explicit_path_fails_without_a_traceback(self) -> None:
+        missing = os.path.join(self.tmp, 'nope.plist')
+        result = run(missing)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(f'::error::keychain-group: {missing} does not exist', result.stdout)
+        self.assertEqual(result.stderr, '')
+
 
 if __name__ == '__main__':
     unittest.main()
