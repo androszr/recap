@@ -37,8 +37,17 @@ struct OnboardingPageContent: View {
     var model: OnboardingModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openURL) private var openURL
+    @Environment(OneDriveFolderModel.self) private var folderModel: OneDriveFolderModel?
 
     var body: some View {
+        if page == .oneDrive {
+            OneDriveSetupPage(folder: folderModel ?? OneDriveFolderModel.inert(), onAdvance: { model.advance() })
+        } else {
+            standardPage
+        }
+    }
+
+    private var standardPage: some View {
             VStack(spacing: Space.xl) {
                 Image(systemName: symbol)
                     .font(.system(size: 72, weight: .regular))
@@ -67,6 +76,7 @@ struct OnboardingPageContent: View {
         case .welcome: "waveform.badge.mic"
         case .microphone: "mic.fill"
         case .startAnywhere: "switch.2"
+        case .oneDrive: "folder"
         }
     }
 
@@ -75,6 +85,7 @@ struct OnboardingPageContent: View {
         case .welcome: "Record every meeting with one tap"
         case .microphone: "Allow the microphone"
         case .startAnywhere: "Start without opening the app"
+        case .oneDrive: OneDriveSetupCopy.title
         }
     }
 
@@ -84,7 +95,8 @@ struct OnboardingPageContent: View {
             VStack(alignment: .leading, spacing: Space.m) {
                 Text("Audio stays on this iPhone until it is handed on.")
                     .font(.recapBody)
-                // step 11 adds the OneDrive sentence
+                Text("The audio goes to your OneDrive at Microsoft.")
+                    .font(.recapBody)
                 Text("Everyone in the room is recorded. Tell people before you start.")
                     .font(.recapHeadline)
             }
@@ -100,6 +112,8 @@ struct OnboardingPageContent: View {
                         .font(.recapHeadline)
                 }
             }
+        case .oneDrive:
+            EmptyView()
         case .startAnywhere:
             VStack(alignment: .leading, spacing: Space.l) {
                 StartRow(symbol: "switch.2", title: "Control Center",
@@ -131,6 +145,8 @@ struct OnboardingPageContent: View {
                     .buttonStyle(.glass)
                     .accessibilityLabel("Continue without the microphone")
             }
+        case .oneDrive:
+            EmptyView()
         case .startAnywhere:
             primary("Done") { model.complete() }
         }
@@ -170,7 +186,8 @@ private struct StartRow: View {
 
 /// Owns the model for the cover `RecapApp` presents.
 struct OnboardingHost: View {
-    @State private var model = OnboardingModel()
+    @State private var model = OnboardingModel(
+        pages: OnboardingModel.pages(inserting: .oneDrive, beforeLast: OnboardingModel.defaultPages))
 
     var body: some View {
         OnboardingView(model: model)

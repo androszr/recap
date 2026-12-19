@@ -18,6 +18,7 @@ struct RecapApp: App {
     @State private var recovery = LaunchRecovery()
     @State private var library: MeetingLibrary
     @State private var listModel: MeetingListModel
+    @State private var folderModel: OneDriveFolderModel
     private let starter: IntentStartCoordinator
 
     init() {
@@ -39,6 +40,10 @@ struct RecapApp: App {
         let library = MeetingLibrary()
         _library = State(initialValue: library)
         _listModel = State(initialValue: MeetingListModel(store: library))
+        let expectedFolder = Bundle.main.infoString("OneDriveFolderName")
+        _folderModel = State(initialValue: OneDriveFolderModel(
+            bookmark: FolderBookmark(store: FileBookmarkStore(directory: support)),
+            expectedName: expectedFolder.isEmpty ? OneDriveFolderModel.fallbackName : expectedFolder))
 
         // Rescue what a kill or a crash left behind, before the list shows and before a start is accepted.
         let scanner = RecoveryScanner(
@@ -111,13 +116,18 @@ struct RecapApp: App {
     var body: some Scene {
         WindowGroup {
             homeView
-                .task { library.reload() }
+                .task {
+                    library.reload()
+                    folderModel.refresh()
+                }
                 .onChange(of: store.state) { _, state in if state == .idle { library.reload() } }
+                .environment(folderModel)
                 .overlay { RecordFlowView(store: store, recoveredCount: recovery.count) }
                 .fullScreenCover(isPresented: Binding(
                     get: { OnboardingModel.shouldPresent(completed: onboardingCompleted, recording: store.state != .idle) },
                     set: { _ in })) {
                     OnboardingHost()
+                        .environment(folderModel)
                 }
                 .onOpenURL { url in
                     let route = AppRouter.route(url, scheme: AppRouter.bundleScheme)
@@ -140,6 +150,7 @@ struct RecapApp: App {
             case .background:
                 wasInBackground = true
             case .active:
+                folderModel.refresh()
                 if wasInBackground {
                     wasInBackground = false
                     Analytics.track("app_opened", ["launch": "warm"])

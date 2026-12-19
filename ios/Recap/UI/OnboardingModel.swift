@@ -3,7 +3,7 @@ import Observation
 
 /// One welcome page. The raw order of the cases is not the order shown; `OnboardingModel.defaultPages` is.
 enum OnboardingPage: String, CaseIterable {
-    case welcome, microphone, startAnywhere
+    case welcome, microphone, startAnywhere, oneDrive
 }
 
 /// The logic behind the first-run pages: which pages, where you are, the microphone answer and the shown-once flag.

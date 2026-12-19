@@ -18,3 +18,6 @@
 | `recording_interrupted` | A gap in a recording closes (a call, Siri, an alarm or a lost headset) | `reason` (`interruption` \| `route_change`), `resumed` (`auto` \| `user` \| `live_activity` \| `stopped`), `gap_s` (int) | How often do calls interrupt a meeting, and is one automatic resume enough? | live |
 | `meeting_shared` | The share sheet is opened for a meeting (the system gives no completion, so this counts opens) | `what` (`audio`), `source` (`list` \| `detail`) | What do people share? | live |
 | `meeting_deleted` | A meeting is deleted | none | How many meetings are deleted? | live |
+| `onedrive_folder_chosen` | A folder is saved from the picker | `source` (`onboarding` \| `settings` \| `banner`), `named_bob_meetings` (bool) | Do people choose the OneDrive folder, and is it the right one? | live |
+| `onedrive_folder_lost` | The remembered folder can no longer be reached (once per transition) | `reason` (`unresolvable` \| `not_directory`) | How often does the phone break the remembered folder? | live |
+| `onedrive_folder_refreshed` | A stale folder permission is re-saved | none | How often does the phone age the folder permission? | live |
