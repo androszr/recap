@@ -75,6 +75,7 @@ struct SettingsRows: View {
     var model: SettingsModel
     var onShowFirstRun: () -> Void = {}
     var onDiagnostics: (() -> Void)?
+    @Environment(OneDriveFolderModel.self) private var folder: OneDriveFolderModel?
 
     var body: some View {
             Section("Recording") {
@@ -88,6 +89,7 @@ struct SettingsRows: View {
                 .accessibilityLabel("Default meeting language")
                 .sensoryFeedback(.selection, trigger: model.languageHint)
             }
+            if let folder { OneDriveSettingsSection(folder: folder) }
             Section {
                 Toggle("Share anonymous usage counts", isOn: Binding(
                     get: { model.shareUsageCounts }, set: { model.setShareUsageCounts($0) }))
