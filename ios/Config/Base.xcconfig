@@ -1,0 +1,19 @@
+// The one config place. Name and identity are each defined on one line here.
+// No URL belongs in an xcconfig: `//` starts a comment.
+APP_DISPLAY_NAME = Bob Recap
+APP_BUNDLE_ID = com.robertandrosz.recap
+PRODUCT_BUNDLE_IDENTIFIER = $(APP_BUNDLE_ID)
+APP_GROUP_ID = group.$(APP_BUNDLE_ID)
+URL_SCHEME = minutes
+ONEDRIVE_FOLDER_NAME = bob-meetings
+POSTHOG_PROJECT_KEY =
+POSTHOG_HOST = eu.i.posthog.com
+IPHONEOS_DEPLOYMENT_TARGET = 26.0
+TARGETED_DEVICE_FAMILY = 1
+SWIFT_VERSION = 6.0
+SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor
+SWIFT_APPROACHABLE_CONCURRENCY = YES
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+GENERATE_INFOPLIST_FILE = YES
+#include? "Local.xcconfig"

@@ -1,0 +1,3 @@
+#include "Base.xcconfig"
+INFOPLIST_FILE = Config/Info.plist
+CODE_SIGN_ENTITLEMENTS = Config/Recap-Release.entitlements

@@ -1,0 +1,19 @@
+# Analytics catalogue
+
+- **App id:** `recap`
+- **Wrapper:** `ios/Recap/Support/Analytics.swift` (the only file that imports PostHog)
+- **Key source:** `PostHogProjectKey` Info key, from `POSTHOG_PROJECT_KEY` in the git-ignored `ios/Config/Local.xcconfig`
+- **Platform:** `ios`
+- **Super-properties on every event:** `app`, `app_version`, `platform`, `build` (`debug` | `release`). No personal data, no titles or file names; string values over 64 characters are dropped.
+
+| Event | When it fires | Properties | Question | Status |
+|---|---|---|---|---|
+| `app_opened` | Once per cold launch and on each return from background | `launch` (`cold` \| `warm`) | How often is the app opened, cold versus warm? | live |
+| `screen_viewed` | A screen appears | `screen` (`list` \| `recording` \| `detail` \| `settings` \| `onboarding`) | Which screens are used? | planned |
+| `onboarding_completed` | Onboarding finishes | `mic_granted` (bool) | Do people grant the microphone? | planned |
+| `recording_started` | A recording begins | `source` (`app_button` \| `control` \| `shortcut` \| `widget` \| `deep_link` \| `live_activity`), `language_hint` (`pl` \| `en` \| `mixed`), `locked` (bool) | Do people start meetings from outside the app more than from the app? | planned |
+| `recording_stopped` | A recording ends | `duration_s` (int), `gap_count` (int), `size_mb` (int), `reason` (`user` \| `low_space` \| `live_activity` \| `intent`) | Do long recordings finish cleanly? | planned |
+| `recording_failed` | A recording cannot start or continue | `reason` (`permission_denied` \| `session_activation` \| `no_space` \| `engine_error`), `source` | How often does recording fail, and why? | planned |
+| `recording_recovered` | A crashed recording is recovered on launch | `duration_s` (int) | How often does crash recovery save a meeting? | planned |
+| `meeting_shared` | A meeting is shared | `what` (`audio`) | What do people share? | planned |
+| `meeting_deleted` | A meeting is deleted | none | How many meetings are deleted? | planned |
