@@ -2,12 +2,19 @@ import AppIntents
 import SwiftUI
 import UIKit
 
+/// How many unfinished recordings the launch-time rescue turned into meetings.
+@MainActor @Observable
+final class LaunchRecovery {
+    var count = 0
+}
+
 @main
 struct RecapApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @State private var router = AppRouter.State()
     @State private var wasInBackground = false
     @State private var store: RecordingStore
+    @State private var recovery = LaunchRecovery()
     private let starter: IntentStartCoordinator
 
     init() {
@@ -34,8 +41,10 @@ struct RecapApp: App {
             track: { name, properties in Task { @MainActor in Analytics.track(name, properties) } }
         )
         let skip = Set([store.activeSessionID].compactMap { $0 })
+        let recovery = LaunchRecovery()
+        _recovery = State(initialValue: recovery)
         store.holdStarts(until: Task {
-            _ = await scanner.scan(excluding: skip)
+            recovery.count = await scanner.scan(excluding: skip).count
             await store.clearOrphans()
         })
 
@@ -92,7 +101,7 @@ struct RecapApp: App {
     var body: some Scene {
         WindowGroup {
             homeView
-                .safeAreaInset(edge: .bottom) { RecorderPanel(store: store) }
+                .overlay { RecordFlowView(store: store, recoveredCount: recovery.count) }
                 .onOpenURL { url in
                     let route = AppRouter.route(url, scheme: AppRouter.bundleScheme)
                     router.lastRoute = route

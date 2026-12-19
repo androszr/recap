@@ -107,7 +107,10 @@
 			UI/Design/Tokens.swift,
 			UI/Design/Typography.swift,
 			UI/HomePlaceholderView.swift,
-			UI/RecorderPanel.swift,
+			UI/RecordEntryView.swift,
+			UI/RecordFlowView.swift,
+			UI/RecordingScreenModel.swift,
+			UI/RecordingView.swift,
 		);
 		target = 2E21AC6483884D995CD3FCDD /* RecapWidgets */;
 	};

@@ -8,6 +8,11 @@ struct ScreenCheckTests {
         #expect(problems.contains { $0.contains("blank") })
     }
 
+    @Test func singleColourViewIsCaught() {
+        let problems = ScreenCheck.problems(name: "flat", view: Color.red.frame(width: 100, height: 100))
+        #expect(problems.contains { $0.contains("single colour") })
+    }
+
     @Test func overflowIsCaught() {
         let wide = Text("A very long line that cannot wrap and spills off the edge of the screen")
             .font(.system(size: 40))

@@ -64,7 +64,11 @@ enum ScreenCheck {
             if let png = pngData(image) {
                 Attachment.record(png, named: "\(label).png")
             }
-            if isBlank(image) { found.append("\(label): blank") }
+            if isBlank(image) {
+                found.append("\(label): blank")
+            } else if isSingleColour(image) {
+                found.append("\(label): single colour (only the background was drawn)")
+            }
             if rendered.size.width > width + 0.5 {
                 found.append("\(label): overflow (\(rendered.size.width) > \(width))")
             }
@@ -108,6 +112,19 @@ enum ScreenCheck {
         var opaque = 0
         for index in stride(from: 3, to: data.count, by: 4) where data[index] > 12 { opaque += 1 }
         return opaque * 200 < count
+    }
+
+    /// True when fewer than 0.2 % of the pixels differ from the top-left corner pixel (a render of only the background).
+    static func isSingleColour(_ image: CGImage) -> Bool {
+        guard let (data, count) = pixels(image), count > 0 else { return true }
+        let corner = Array(data[0..<4])
+        var differing = 0
+        for index in stride(from: 0, to: data.count, by: 4) {
+            let delta = abs(Int(data[index]) - Int(corner[0])) + abs(Int(data[index + 1]) - Int(corner[1]))
+                + abs(Int(data[index + 2]) - Int(corner[2])) + abs(Int(data[index + 3]) - Int(corner[3]))
+            if delta > 24 { differing += 1 }
+        }
+        return differing * 500 < count
     }
 
     private static func pixelData(_ image: CGImage) -> Data? {
