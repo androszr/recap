@@ -101,10 +101,12 @@ final class FolderBookmark {
 
     private let store: BookmarkStore
     private let now: () -> Date
+    private let notificationCenter: NotificationCenter
 
-    init(store: BookmarkStore, now: @escaping () -> Date = Date.init) {
+    init(store: BookmarkStore, now: @escaping () -> Date = Date.init, notificationCenter: NotificationCenter = .default) {
         self.store = store
         self.now = now
+        self.notificationCenter = notificationCenter
     }
 
     /// Saves the bookmark, then its meta. The security scope is open for exactly the duration of the call.
@@ -112,6 +114,8 @@ final class FolderBookmark {
         let started = store.startAccessing(url)
         defer { if started { store.stopAccessing(url) } }
         try save(url)
+        // The hand-off retries what was waiting for a folder.
+        notificationCenter.post(name: .oneDriveFolderChosen, object: nil)
     }
 
     /// A lost folder keeps its bookmark (the OneDrive app may come back); only a new choice overwrites it.

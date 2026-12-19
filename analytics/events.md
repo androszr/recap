@@ -21,3 +21,7 @@
 | `onedrive_folder_chosen` | A folder is saved from the picker | `source` (`onboarding` \| `settings` \| `banner`), `named_bob_meetings` (bool) | Do people choose the OneDrive folder, and is it the right one? | live |
 | `onedrive_folder_lost` | The remembered folder can no longer be reached (once per transition) | `reason` (`unresolvable` \| `not_directory`) | How often does the phone break the remembered folder? | live |
 | `onedrive_folder_refreshed` | A stale folder permission is re-saved | none | How often does the phone age the folder permission? | live |
+| `meeting_handed_off` | A meeting's `DONE.json` is copied into the OneDrive folder | `revision` (int), `latency_s` (int, from Stop), `size_mb` (int), `attempts` (int) | Do stopped meetings reach OneDrive, and how fast? | live |
+| `meeting_upload_confirmed` | The provider reports `DONE.json` uploaded (only where it reports status), once per meeting | `latency_s` (int, from hand-off) | Does OneDrive finish uploading what we hand over? | live |
+| `handoff_failed` | A copy fails, or a pause reason first applies to a meeting | `reason` (`no_folder` \| `folder_lost` \| `unavailable` \| `blocked_by_policy` \| `quota` \| `transient`), `attempt` (int), `final` (bool) | How often does copying fail, and why? | live |
+| `handoff_retried` | The app attempts again a meeting that failed before | `trigger` (`automatic`; `user` comes with the status screen) | How often does automatic retry rescue a hand-off? | live |

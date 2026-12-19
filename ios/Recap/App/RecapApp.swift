@@ -19,6 +19,7 @@ struct RecapApp: App {
     @State private var library: MeetingLibrary
     @State private var listModel: MeetingListModel
     @State private var folderModel: OneDriveFolderModel
+    @State private var handoff: HandoffCoordinator
     private let starter: IntentStartCoordinator
 
     init() {
@@ -41,9 +42,19 @@ struct RecapApp: App {
         _library = State(initialValue: library)
         _listModel = State(initialValue: MeetingListModel(store: library))
         let expectedFolder = Bundle.main.infoString("OneDriveFolderName")
+        let folderBookmark = FolderBookmark(store: FileBookmarkStore(directory: support))
         _folderModel = State(initialValue: OneDriveFolderModel(
-            bookmark: FolderBookmark(store: FileBookmarkStore(directory: support)),
+            bookmark: folderBookmark,
             expectedName: expectedFolder.isEmpty ? OneDriveFolderModel.fallbackName : expectedFolder))
+
+        // Every stopped meeting is copied into the chosen OneDrive folder; the queue survives restarts.
+        let handoff = HandoffCoordinator(
+            target: FolderTarget(bookmark: folderBookmark),
+            store: HandoffQueueStore(directory: support),
+            libraryRoot: MeetingFolder.meetingsRoot()
+        )
+        _handoff = State(initialValue: handoff)
+        handoff.start()
 
         // Rescue what a kill or a crash left behind, before the list shows and before a start is accepted.
         let scanner = RecoveryScanner(
@@ -122,6 +133,7 @@ struct RecapApp: App {
                 }
                 .onChange(of: store.state) { _, state in if state == .idle { library.reload() } }
                 .environment(folderModel)
+                .environment(handoff)
                 .overlay { RecordFlowView(store: store, recoveredCount: recovery.count) }
                 .fullScreenCover(isPresented: Binding(
                     get: { OnboardingModel.shouldPresent(completed: onboardingCompleted, recording: store.state != .idle) },
@@ -151,6 +163,7 @@ struct RecapApp: App {
                 wasInBackground = true
             case .active:
                 folderModel.refresh()
+                handoff.kick(.foreground)
                 if wasInBackground {
                     wasInBackground = false
                     Analytics.track("app_opened", ["launch": "warm"])
