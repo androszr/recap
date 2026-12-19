@@ -26,13 +26,16 @@ delete the file and resync.
 | `ios_test_gate` | `xcrun simctl bootstatus 'iPhone 16' -b && xcodebuild test -project ios/Recap.xcodeproj -scheme Recap -destination 'platform=iOS Simulator,name=iPhone 16' -quiet` |
 | `entitlements_gate` | `python3 scripts/check-entitlements.py` |
 | `privacy_gate` | `python3 scripts/check-privacy-strings.py` |
+| `release_config_gate` | `python3 scripts/check-release-config.py` |
 | `guards_test_gate` | `python3 -m unittest discover -s scripts/tests -p 'test_*.py'` |
+| `ios_release_gate` | `xcodebuild build -project ios/Recap.xcodeproj -scheme Recap -configuration Release -destination 'generic/platform=iOS Simulator' -quiet` |
+| `ios_archive_check` | `bash scripts/check-release-archive.sh` |
 | Plans | `plans/<YYYY-MM-DD>-<slug>.md` |
 | Scout reports | `scout/<YYYY-MM-DD>-<slug>/report.md` |
 | Manual checks | `manual-check/<YYYY-MM-DD>-<slug>/check.md` |
 | Taste canvas | `taste/<slug>/index.html` (committed; `source.*` git-ignored) |
 | Security audits | `security-audit/run-<N>/` (git-ignored) |
-| Reference docs | `plans/2026-12-19-meeting-recorder-on-phone.md`, `plans/2026-12-19-meeting-recorder-onedrive-upload.md`, `goals/2026-12-19-bob-recap-iphone-app/route.md`, `analytics/events.md`, `docs/device-spike.md` (route step 06), `docs/mac-onedrive-contract.md` (route step 12) |
+| Reference docs | `plans/2026-12-19-meeting-recorder-on-phone.md`, `plans/2026-12-19-meeting-recorder-onedrive-upload.md`, `goals/2026-12-19-bob-recap-iphone-app/route.md`, `analytics/events.md`, `docs/device-spike.md` (route step 06), `docs/mac-onedrive-contract.md` (route step 12), `docs/release.md` (route step 15) |
 
 **Every gate must pass before any handoff.** Run them in the order listed —
 the fast ones fail first. Agents read the commands from this table; none of
@@ -74,6 +77,8 @@ spawned on judgment when the diff touches its domain through other files.
 ### OneDrive hand-off (2026-12-19, P2)
 
 No Microsoft sign-in: the work tenant allows no app registration. The route is the Files picker, then `FolderBookmark`; `HandoffCoordinator` drains `HandoffQueueStore` through `FolderTarget`, every path built by `ChosenFolderPath`, each file written as `.partial` then renamed, `DONE.json` last. `HandoffPolicy.mainRoute`, `reportsUploadStatus` and `shareFolderAsZip` are set by the device spike. What the person sees (route step 13): `HandoffStatus` is the chip on every meeting (saved on phone, handed to OneDrive, uploaded where the phone can tell, failed with tap to retry through `HandoffCoordinator.retry`), and `AttentionBanner` picks the one banner that matters (no folder, folder lost, unavailable, blocked, waiting for upload, quota). The fallback is Send to OneDrive: `MeetingShareItems` builds the items (folder, a `<folder>.zip` via `.forUploading` in `tmp/share/`, or the audio) from the local library copy only, and `ShareSheet` wraps `UIActivityViewController`, counting `meeting_shared_to_onedrive` on completion. The Mac side is `docs/mac-onedrive-contract.md`.
+
+**Release (2026-12-19, route step 15, plan `15-testflight`):** a push to `main` touching `ios/**` is the release (`testflight.yml`); nothing uploads from a Mac. The team id is never in the repo: `ExportOptions.plist` has none and the workflow inserts `APPLE_TEAM_ID` into runner copies. Marketing version and build number live in `Base.xcconfig` only (`MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`; CI overrides the build with the run number) and reach the app and the widgets through `$(...)` references in all three plists. The icon is `Assets.xcassets/AppIcon.appiconset`, drawn by `scripts/make-app-icon.py`. Both targets carry a `PrivacyInfo.xcprivacy`; `scripts/check-release-config.py` keeps their required-reason categories in step with the sources. `scripts/check-release-archive.sh` archives unsigned and `check-release-archive.py` reads the result back; the same Python runs in CI on the signed archive. The one-time Apple setup is `docs/release.md`.
 
 **Record flow:** `RecordFlowView` (overlay, one namespace) → `RecordEntryView` / `RecordingView`; display logic in `RecordingScreenModel` (route step 08).
 
