@@ -131,6 +131,19 @@ struct RecordingStoreTests {
         #expect(h.log.last("recording_stopped")?["reason"] as? String == "low_space")
     }
 
+    @Test func writeFailureReportsOneFailureAndNoCleanStop() async {
+        let h = Harness()
+        await h.store.start()
+        // The chunk folder vanishing makes the first chunk impossible to open.
+        for folder in h.inProgressFolders() { try? FileManager.default.removeItem(at: folder) }
+        h.run(1)
+        await h.store.waitUntilSettled()
+        #expect(h.store.state == .idle)
+        #expect(h.store.error == .engineError)
+        #expect(h.log.events.filter { $0.0 == "recording_failed" }.count == 1)
+        #expect(h.log.events.filter { $0.0 == "recording_stopped" }.isEmpty)
+    }
+
     @Test func liveActivityFailureRefusesRecording() async {
         let h = Harness()
         h.activity.failOnStart = true
