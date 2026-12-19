@@ -25,6 +25,8 @@
 			</array>
 		</dict>
 	</array>
+	<key>URLScheme</key>
+	<string>$(URL_SCHEME)</string>
 	<key>OneDriveFolderName</key>
 	<string>$(ONEDRIVE_FOLDER_NAME)</string>
 	<key>AppGroupID</key>
