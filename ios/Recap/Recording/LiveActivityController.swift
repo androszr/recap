@@ -6,6 +6,8 @@ protocol LiveActivityControlling: AnyObject {
     func start(meetingID: String, state: RecordingActivityAttributes.ContentState) throws
     func update(_ state: RecordingActivityAttributes.ContentState) async
     func end() async
+    /// Ends every card left by a process that is gone, except the one for `meetingID`.
+    func endOrphans(except meetingID: String?) async
 }
 
 enum LiveActivityError: Error { case unavailable }
@@ -29,6 +31,12 @@ final class ActivityKitController: LiveActivityControlling, @unchecked Sendable 
 
     nonisolated func update(_ state: RecordingActivityAttributes.ContentState) async {
         await activity?.update(ActivityContent(state: state, staleDate: nil))
+    }
+
+    nonisolated func endOrphans(except meetingID: String?) async {
+        for orphan in Activity<RecordingActivityAttributes>.activities where orphan.attributes.meetingID != meetingID {
+            await orphan.end(nil, dismissalPolicy: .immediate)
+        }
     }
 
     nonisolated func end() async {

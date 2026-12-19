@@ -28,7 +28,7 @@ struct SystemRecordingClock: RecordingClock {
 }
 
 enum RecordingError: Error, Equatable {
-    case permissionDenied, sessionActivation, noSpace, engineError, liveActivityUnavailable
+    case permissionDenied, sessionActivation, noSpace, engineError, liveActivityUnavailable, cannotResumeYet
 
     /// Words for the person.
     var message: String {
@@ -37,6 +37,7 @@ enum RecordingError: Error, Equatable {
         case .sessionActivation: "The microphone is busy. Try again in a moment."
         case .noSpace: "Not enough free space to record. Free up some space and try again."
         case .engineError: "Recording could not continue."
+        case .cannotResumeYet: "Can't resume yet — try again after the call."
         case .liveActivityUnavailable: "Recording needs Live Activities. Turn them on for this app in Settings and try again."
         }
     }
@@ -47,6 +48,7 @@ enum RecordingError: Error, Equatable {
         case .permissionDenied: "permission_denied"
         case .sessionActivation: "session_activation"
         case .noSpace: "no_space"
+        case .cannotResumeYet: "session_activation"
         case .engineError, .liveActivityUnavailable: "engine_error"
         }
     }
@@ -58,7 +60,7 @@ enum StopReason: String {
 
 @MainActor @Observable
 final class RecordingStore {
-    enum State: Equatable { case idle, starting, recording, paused, finishing }
+    enum State: Equatable { case idle, starting, recording, paused, interrupted, finishing }
 
     private(set) var state: State = .idle
     private(set) var level: Float = 0
@@ -69,8 +71,8 @@ final class RecordingStore {
 
     var canRecord: Bool { state == .idle }
     var canPause: Bool { state == .recording }
-    var canResume: Bool { state == .paused }
-    var canStop: Bool { state == .recording || state == .paused }
+    var canResume: Bool { state == .paused || state == .interrupted }
+    var canStop: Bool { state == .recording || state == .paused || state == .interrupted }
 
     @ObservationIgnored private let capture: any AudioCapturing
     @ObservationIgnored private let audioSession: any AudioSessionControlling
@@ -83,6 +85,7 @@ final class RecordingStore {
     @ObservationIgnored private let shared: SharedState
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let track: (String, [String: any Sendable]) -> Void
+    @ObservationIgnored private let notificationCenter: NotificationCenter
 
     @ObservationIgnored private var chunks: ChunkWriter?
     @ObservationIgnored private var meter = AudioLevelMeter()
@@ -94,6 +97,14 @@ final class RecordingStore {
     /// Set when a write failure ends the recording, so that stop reports one failure and no clean stop.
     @ObservationIgnored private var endedByEngineError = false
     @ObservationIgnored private var stopTask: Task<Void, Never>?
+    /// The fixed interruption rule's memory for this recording, and the gaps it has closed so far.
+    @ObservationIgnored private var policy = InterruptionPolicy.State.recording
+    @ObservationIgnored private var gaps: [MeetingGap] = []
+    @ObservationIgnored private var observers: [any NSObjectProtocol] = []
+    @ObservationIgnored private var eventTask: Task<Void, Never>?
+    @ObservationIgnored private var resumeLabel = "user"
+    /// The launch-time rescue; a start waits for it so it can never meet a live session's folder.
+    @ObservationIgnored private var startupGate: Task<Void, Never>?
 
     init(
         capture: any AudioCapturing,
@@ -107,6 +118,7 @@ final class RecordingStore {
         shared: SharedState = SharedState(),
         defaults: UserDefaults = .standard,
         languageHint: LanguageHint? = nil,
+        notificationCenter: NotificationCenter = .default,
         track: @escaping (String, [String: any Sendable]) -> Void = { Analytics.track($0, $1) }
     ) {
         self.capture = capture
@@ -121,7 +133,22 @@ final class RecordingStore {
         self.defaults = defaults
         self.languageHint = languageHint ?? LanguageHint.storedDefault(in: defaults)
         self.track = track
+        self.notificationCenter = notificationCenter
     }
+
+    /// Makes every start wait until `task` (the rescue of unfinished recordings) is done.
+    func holdStarts(until task: Task<Void, Never>) { startupGate = task }
+
+    /// At launch, after the rescue: ends cards a dead process left (their Resume button would do nothing) and clears the shared flag.
+    func clearOrphans() async {
+        guard state == .idle || state == .starting else { return }
+        await liveActivity.endOrphans(except: nil)
+        shared.active = false
+        shared.startedAt = nil
+    }
+
+    /// The recording in progress, if any; the rescue must leave its folder alone.
+    var activeSessionID: UUID? { state == .idle ? nil : meetingID }
 
     /// Recording time so far, leaving out every pause.
     func elapsed(at date: Date) -> TimeInterval {
@@ -147,6 +174,7 @@ final class RecordingStore {
         guard state == .idle else { return }
         state = .starting
         error = nil
+        await startupGate?.value
         if let hint { languageHint = hint }
 
         guard await micPermission() else { return refuse(.permissionDenied) }
@@ -184,6 +212,9 @@ final class RecordingStore {
         pausedSince = nil
         stopRequested = false
         endedByEngineError = false
+        policy = .recording
+        gaps = []
+        resumeLabel = "user"
         meter.reset()
 
         do {
@@ -202,6 +233,7 @@ final class RecordingStore {
         shared.active = true
         shared.startedAt = began
         state = .recording
+        subscribe()
         track("recording_started", [
             "source": "app_button",
             "language_hint": languageHint.rawValue,
@@ -252,12 +284,28 @@ final class RecordingStore {
         let now = clock.now()
         pausedSince = now
         state = .paused
+        policy.phase = .paused
         level = 0
         await liveActivity.update(activityState(isPaused: true, at: now))
     }
 
-    func resume() async {
+    /// `source` is what the catalogue calls `resumed`: `user`, or `live_activity` for the Lock Screen button.
+    func resume(source: String = "user") async {
+        if state == .interrupted {
+            guard restartCapture() else {
+                error = .cannotResumeYet
+                // Keep the card coherent: still waiting, timer frozen.
+                await liveActivity.update(activityState(isPaused: true, interrupted: true, at: clock.now()))
+                return
+            }
+            error = nil
+            resumeLabel = source
+            await handle(.userResumed)
+            return
+        }
         guard state == .paused else { return }
+        // A call during the pause may have deactivated the session.
+        try? audioSession.activate()
         do {
             try capture.start { [weak self] buffer in self?.ingest(buffer) }
         } catch {
@@ -268,15 +316,18 @@ final class RecordingStore {
         if let since = pausedSince { pausedTotal += now.timeIntervalSince(since) }
         pausedSince = nil
         state = .recording
+        policy.phase = .recording
         await liveActivity.update(activityState(isPaused: false, at: now))
     }
 
     // MARK: Stop
 
     func stop(reason: StopReason) async {
-        guard state == .recording || state == .paused else { return }
+        guard state == .recording || state == .paused || state == .interrupted else { return }
         let now = clock.now()
         let duration = elapsed(at: now)
+        unsubscribe()
+        apply(.stopped, at: now)
         state = .finishing
         stopRequested = true
         level = 0
@@ -301,7 +352,7 @@ final class RecordingStore {
                     startedAt: startedAt,
                     endedAt: now,
                     durationS: duration,
-                    gaps: [],
+                    gaps: gaps,
                     recovered: false,
                     languageHint: chunks.session.languageHint,
                     audio: AudioFormat.current.audioInfo,
@@ -334,26 +385,126 @@ final class RecordingStore {
         } else {
             track("recording_stopped", [
                 "duration_s": Int(duration.rounded()),
-                "gap_count": 0,
+                "gap_count": gaps.count,
                 "size_mb": sizeBytes / 1_000_000,
                 "reason": reason.rawValue,
             ])
         }
     }
 
-    /// Waits for a stop the recorder started on its own (low space); for tests.
+    /// Waits for a stop the recorder started on its own (low space) and for queued interruptions; for tests.
     func waitUntilSettled() async {
+        await eventTask?.value
         await stopTask?.value
+    }
+
+    // MARK: Interruptions
+
+    private func subscribe() {
+        unsubscribe()
+        for name in [AVAudioSession.interruptionNotification, AVAudioSession.routeChangeNotification, .AVAudioEngineConfigurationChange] {
+            let token = notificationCenter.addObserver(forName: name, object: nil, queue: nil) { [weak self] note in
+                guard let event = InterruptionEvent(notification: note) else { return }
+                // Notifications arrive on whatever thread the system chose; the store only moves on the main actor.
+                if Thread.isMainThread {
+                    MainActor.assumeIsolated { self?.enqueue(event) }
+                } else {
+                    Task { @MainActor in self?.enqueue(event) }
+                }
+            }
+            observers.append(token)
+        }
+    }
+
+    private func unsubscribe() {
+        for token in observers { notificationCenter.removeObserver(token) }
+        observers = []
+    }
+
+    /// One event at a time, in the order they came.
+    private func enqueue(_ event: InterruptionEvent) {
+        let previous = eventTask
+        eventTask = Task { [weak self] in
+            await previous?.value
+            await self?.handle(event)
+        }
+    }
+
+    /// The synchronous half of an event: the rule decides, the chunk closes, the gap is kept and written.
+    @discardableResult
+    private func apply(_ event: InterruptionEvent, at now: Date) -> InterruptionPolicy.Decision {
+        let seconds = max(0, now.timeIntervalSince(startedAt))
+        let decision = InterruptionPolicy.decide(event, state: policy, now: seconds)
+        policy = decision.state
+        if decision.state.phase == .interrupted, state == .recording {
+            // Close the open chunk before anything else: it is the only thing a kill during a call can cost.
+            capture.stop()
+            chunks?.closeChunk()
+            level = 0
+            pausedSince = now
+            state = .interrupted
+        } else if decision.state.phase == .recording, state == .interrupted {
+            if let since = pausedSince { pausedTotal += now.timeIntervalSince(since) }
+            pausedSince = nil
+            state = .recording
+        }
+        if let gap = decision.closedGap {
+            gaps.append(gap)
+            try? chunks?.setGaps(gaps)
+            let how: String
+            switch event {
+            case .resumed: how = "auto"
+            case .stopped: how = "stopped"
+            default: how = resumeLabel
+            }
+            track("recording_interrupted", [
+                "reason": gap.reason.rawValue,
+                "resumed": how,
+                "gap_s": Int((gap.endS - gap.startS).rounded()),
+            ])
+        }
+        return decision
+    }
+
+    func handle(_ event: InterruptionEvent) async {
+        guard state == .recording || state == .paused || state == .interrupted else { return }
+        let before = state
+        let now = clock.now()
+        let decision = apply(event, at: now)
+        if state != before {
+            // Never ended here: the card stays up for the whole interruption.
+            await liveActivity.update(activityState(isPaused: state == .interrupted, interrupted: state == .interrupted, at: now))
+        }
+        guard decision.action == .resumeSession else { return }
+        let restarted = restartCapture()
+        if event == .routeLost {
+            if !restarted { await handle(.resumeFailed) }
+        } else {
+            await handle(restarted ? .resumed : .resumeFailed)
+        }
+    }
+
+    /// Reactivates the session and starts the microphone again, on whatever input is there now.
+    private func restartCapture() -> Bool {
+        do {
+            try audioSession.activate()
+            capture.stop()
+            try capture.start { [weak self] buffer in self?.ingest(buffer) }
+            return true
+        } catch {
+            return false
+        }
     }
 
     // MARK: Helpers
 
-    private func activityState(isPaused: Bool, at date: Date) -> RecordingActivityAttributes.ContentState {
+    private func activityState(isPaused: Bool, interrupted: Bool = false, at date: Date) -> RecordingActivityAttributes.ContentState {
         let elapsedNow = isPaused ? (pausedSince.map { $0.timeIntervalSince(startedAt) - pausedTotal } ?? elapsed(at: date)) : date.timeIntervalSince(startedAt) - pausedTotal
         return RecordingActivityAttributes.ContentState(
             timerReference: date.addingTimeInterval(-elapsedNow),
             isPaused: isPaused,
-            pausedElapsed: isPaused ? elapsedNow : 0
+            pausedElapsed: isPaused ? elapsedNow : 0,
+            interrupted: interrupted
         )
     }
 
