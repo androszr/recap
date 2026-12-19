@@ -128,6 +128,20 @@ struct RecordingStoreTests {
         #expect(try h.meta(of: folder).languageHint == .mixed)
     }
 
+    @Test func anAcceptedStartAnnouncesItselfBeforeTheSessionTurns() async {
+        let h = Harness()
+        var activationsAtPost: [Int] = []
+        let session = h.session
+        let token = h.center.addObserver(forName: .recordingWillStart, object: nil, queue: nil) { _ in
+            MainActor.assumeIsolated { activationsAtPost.append(session.activateCount) }
+        }
+        defer { h.center.removeObserver(token) }
+        await h.store.start()
+        #expect(activationsAtPost == [0])
+        await h.store.start()  // already recording: ignored, no second announcement
+        #expect(activationsAtPost == [0])
+    }
+
     @Test func anyStartEndsTheTapToStartCard() async {
         let h = Harness()
         await h.store.start()

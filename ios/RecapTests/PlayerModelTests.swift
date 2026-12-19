@@ -159,4 +159,15 @@ struct PlayerModelTests {
         model.tick()
         #expect(!model.isEnabled)
     }
+
+    @Test func aRecordingStartPausesPlaybackWithoutTheScreen() {
+        let center = NotificationCenter()
+        let fake = FakePlayer(duration: 100)
+        let model = PlayerModel(player: fake, notificationCenter: center)
+        model.toggle()
+        #expect(model.isPlaying && fake.isPlaying)
+        center.post(name: .recordingWillStart, object: nil)
+        #expect(!model.isPlaying)
+        #expect(!fake.isPlaying)
+    }
 }
