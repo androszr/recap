@@ -54,6 +54,8 @@ struct RecordingScreenModel: Equatable, Sendable {
     let error: RecordingError?
     let recoveredCount: Int
     let lowSpaceStopped: Bool
+    /// True once a recording has started since launch: the launch-time rescue message is news only until then.
+    let recordedSinceLaunch: Bool
     /// A message the person dismissed; held in memory by the screen and never stored.
     let dismissedBanner: Banner?
 
@@ -64,6 +66,7 @@ struct RecordingScreenModel: Equatable, Sendable {
         error: RecordingError?,
         recoveredCount: Int,
         lowSpaceStopped: Bool = false,
+        recordedSinceLaunch: Bool = false,
         dismissedBanner: Banner? = nil
     ) {
         self.state = state
@@ -72,6 +75,7 @@ struct RecordingScreenModel: Equatable, Sendable {
         self.error = error
         self.recoveredCount = recoveredCount
         self.lowSpaceStopped = lowSpaceStopped
+        self.recordedSinceLaunch = recordedSinceLaunch
         self.dismissedBanner = dismissedBanner
     }
 
@@ -120,7 +124,7 @@ struct RecordingScreenModel: Equatable, Sendable {
                 }
             }
             if lowSpaceStopped { return .lowSpaceStopped }
-            if recoveredCount > 0 { return .recovered }
+            if recoveredCount > 0 && !recordedSinceLaunch { return .recovered }
             return nil
         }
     }
