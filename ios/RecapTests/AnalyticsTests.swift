@@ -71,6 +71,21 @@ struct AnalyticsTests {
         #expect(sink.events.isEmpty)
     }
 
+    @Test func switchingCountsBackOnSetsUpOnceBeforeTheFirstCapture() {
+        defer { finish() }
+        defaults.set(true, forKey: "analytics.optOut")
+        let sink = RecordingSink()
+        let client = AnalyticsClient(environment: environment(), sink: sink)
+        #expect(sink.setUpCalls == 0)
+        client.track("app_opened", ["launch": "warm"])
+        #expect(sink.events.isEmpty)
+        defaults.set(false, forKey: "analytics.optOut")
+        client.track("app_opened", ["launch": "warm"])
+        client.track("app_opened", ["launch": "warm"])
+        #expect(sink.setUpCalls == 1)
+        #expect(sink.events.count == 2)
+    }
+
     @Test func missingOptOutKeyMeansEnabled() {
         defer { finish() }
         #expect(defaults.object(forKey: "analytics.optOut") == nil)
