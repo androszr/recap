@@ -1,0 +1,17 @@
+{
+  "files": [
+    {
+      "name": "audio.m4a",
+      "sha256": "cbed7bd06c66aca051c14f5d0d9ed33ea08924c6e07fcbf5c5b43cec00471a30",
+      "size": 12745
+    },
+    {
+      "name": "meta.json",
+      "sha256": "9ee3085a8e4e84a9671357277057ebcd2af8aab946948ce271bb715b03a2315a",
+      "size": 587
+    }
+  ],
+  "revision": 1,
+  "schema": 1,
+  "written_at": "2026-12-19T10:05:06+01:00"
+}

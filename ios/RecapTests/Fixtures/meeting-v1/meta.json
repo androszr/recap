@@ -1,0 +1,29 @@
+{
+  "app_build" : "42",
+  "app_version" : "1.0",
+  "audio" : {
+    "bitrate" : 64000,
+    "channels" : 1,
+    "codec" : "aac",
+    "sample_rate" : 48000
+  },
+  "device" : "iPhone17,1",
+  "duration_s" : 2.0,
+  "ended_at" : "2026-12-19T10:05:05+01:00",
+  "gaps" : [
+    {
+      "end_s" : 1.5,
+      "reason" : "interruption",
+      "start_s" : 1.0
+    }
+  ],
+  "id" : "ABCDEF12-3456-7890-ABCD-EF1234567890",
+  "language_hint" : "mixed",
+  "recovered" : true,
+  "schema" : 1,
+  "started_at" : "2026-12-19T10:05:03+01:00",
+  "title" : "Weekly sync",
+  "x_future" : {
+    "kept" : true
+  }
+}
