@@ -3,86 +3,148 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// The recording's timer on the Lock Screen and in the Dynamic Island. Stop works without opening the app.
+/// The recording's timer on the Lock Screen and in the Dynamic Island, with Pause and Stop.
+/// Red means recording and nothing else.
 struct RecordingLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RecordingActivityAttributes.self) { context in
-            let view = RecordingActivityPresentation(context.state)
-            HStack(spacing: 12) {
-                Circle().fill(view.timerRunning ? .red : .orange).frame(width: 12, height: 12)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(view.title)
-                        .font(.headline)
+            LockScreenCard(state: context.state, isStale: context.isStale)
+        } dynamicIsland: { context in
+            let state = context.state
+            let view = RecordingActivityPresentation(state, isStale: context.isStale)
+            return DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    Label(view.title, systemImage: view.compactSymbol)
+                        .font(.subheadline.weight(.semibold))
                         .lineLimit(2)
                         .minimumScaleFactor(0.8)
-                    RecordingTimerText(state: context.state)
-                        .font(.title2)
+                        .foregroundStyle(view.timerRunning ? .red : .secondary)
                 }
+                DynamicIslandExpandedRegion(.trailing) {
+                    if LiveActivityTimerModel(state) != .needsTap {
+                        RecordingTimerText(state: state)
+                            .font(.title2)
+                    }
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    ControlButtons(state: state)
+                }
+            } compactLeading: {
+                Image(systemName: view.compactSymbol)
+                    .foregroundStyle(view.timerRunning ? .red : .secondary)
+                    .contentTransition(.symbolEffect(.replace))
+                    .accessibilityLabel(view.title)
+            } compactTrailing: {
+                if LiveActivityTimerModel(state) != .needsTap {
+                    RecordingTimerText(state: state)
+                        .frame(maxWidth: 56)
+                }
+            } minimal: {
+                Image(systemName: view.compactSymbol)
+                    .foregroundStyle(view.timerRunning ? .red : .secondary)
+                    .accessibilityLabel(view.title)
+            }
+            .widgetURL(LiveActivityLinks.url(for: state))
+        }
+    }
+}
+
+private enum LiveActivityLinks {
+    /// The "Tap to start" card opens the record link; a running recording opens the app plainly.
+    static func url(for state: RecordingActivityAttributes.ContentState) -> URL? {
+        state.needsTap ? RecordLinks.recordURL(from: .liveActivity) : nil
+    }
+}
+
+private struct LockScreenCard: View {
+    let state: RecordingActivityAttributes.ContentState
+    let isStale: Bool
+
+    var body: some View {
+        let view = RecordingActivityPresentation(state, isStale: isStale)
+        let card = VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Label(view.title, systemImage: view.compactSymbol)
+                    .font(.headline)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .foregroundStyle(view.timerRunning ? .red : .primary)
                 Spacer()
-                if view.showsResume {
+                if LiveActivityTimerModel(state) != .needsTap {
+                    RecordingTimerText(state: state)
+                        .font(.title)
+                }
+            }
+            ControlButtons(state: state)
+        }
+        .padding()
+        .opacity(state.needsTap && isStale ? 0.5 : 1)
+        if state.needsTap, let url = LiveActivityLinks.url(for: state) {
+            card.widgetURL(url)
+        } else {
+            card
+        }
+    }
+}
+
+/// Pause or Resume beside Stop; the "Tap to start" card has neither (the card itself is the button).
+private struct ControlButtons: View {
+    let state: RecordingActivityAttributes.ContentState
+
+    var body: some View {
+        if !state.needsTap {
+            HStack(spacing: 12) {
+                if state.interrupted {
                     Button(intent: ResumeRecordingIntent()) {
                         Label("Resume", systemImage: "play.fill")
+                            .frame(maxWidth: .infinity)
                     }
                     .tint(.green)
+                    .accessibilityLabel("Resume recording")
+                } else {
+                    Button(intent: TogglePauseIntent()) {
+                        Label(state.isPaused ? "Resume" : "Pause", systemImage: state.isPaused ? "play.fill" : "pause.fill")
+                            .contentTransition(.symbolEffect(.replace))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .tint(.primary)
+                    .accessibilityLabel(state.isPaused ? "Resume recording" : "Pause recording")
                 }
                 Button(intent: StopRecordingIntent()) {
                     Label("Stop", systemImage: "stop.fill")
+                        .frame(maxWidth: .infinity)
                 }
                 .tint(.red)
-            }
-            .padding()
-        } dynamicIsland: { context in
-            DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) {
-                    let view = RecordingActivityPresentation(context.state)
-                    Label(view.title, systemImage: view.compactSymbol)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
-                        .foregroundStyle(view.timerRunning ? .red : .orange)
-                }
-                DynamicIslandExpandedRegion(.trailing) {
-                    RecordingTimerText(state: context.state)
-                        .font(.title3)
-                }
-                DynamicIslandExpandedRegion(.bottom) {
-                    HStack {
-                        if RecordingActivityPresentation(context.state).showsResume {
-                            Button(intent: ResumeRecordingIntent()) {
-                                Label("Resume", systemImage: "play.fill")
-                            }
-                            .tint(.green)
-                        }
-                        Button(intent: StopRecordingIntent()) {
-                            Label("Stop", systemImage: "stop.fill")
-                        }
-                        .tint(.red)
-                    }
-                }
-            } compactLeading: {
-                let view = RecordingActivityPresentation(context.state)
-                Image(systemName: view.compactSymbol).foregroundStyle(view.timerRunning ? .red : .orange)
-            } compactTrailing: {
-                RecordingTimerText(state: context.state)
-                    .frame(maxWidth: 56)
-            } minimal: {
-                Image(systemName: RecordingActivityPresentation(context.state).compactSymbol)
-                    .foregroundStyle(RecordingActivityPresentation(context.state).timerRunning ? .red : .orange)
+                .accessibilityLabel("Stop recording")
             }
         }
     }
 }
 
+/// Counts while recording; shows the frozen time when paused. Two-digit minutes always.
 private struct RecordingTimerText: View {
     let state: RecordingActivityAttributes.ContentState
 
     var body: some View {
-        Text(
-            timerInterval: state.timerReference...Date.distantFuture,
-            pauseTime: (state.isPaused || state.interrupted) ? state.timerReference + state.pausedElapsed : nil,
-            countsDown: false,
-            showsHours: false
-        )
+        Group {
+            switch LiveActivityTimerModel(state) {
+            case .running(let since):
+                Text(timerInterval: since...Date.distantFuture, countsDown: false, showsHours: false)
+            case .paused(let elapsed), .waitingAfterCall(let elapsed):
+                Text(Self.frozen(elapsed))
+            case .needsTap:
+                EmptyView()
+            }
+        }
         .monospacedDigit()
+        .contentTransition(.numericText())
+    }
+
+    private static func frozen(_ elapsed: TimeInterval) -> String {
+        let total = Int(max(0, elapsed))
+        let duration = Duration.seconds(total)
+        return total >= 3600
+            ? duration.formatted(.time(pattern: .hourMinuteSecond))
+            : duration.formatted(.time(pattern: .minuteSecond))
     }
 }

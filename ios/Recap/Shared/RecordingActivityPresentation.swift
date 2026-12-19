@@ -7,14 +7,17 @@ nonisolated struct RecordingActivityPresentation: Equatable, Sendable {
     let showsResume: Bool
     let compactSymbol: String
 
-    init(_ state: RecordingActivityAttributes.ContentState) {
-        if state.interrupted {
+    /// `isStale` is only read for the "Tap to start" card, which expires after five minutes.
+    init(_ state: RecordingActivityAttributes.ContentState, isStale: Bool = false) {
+        if state.needsTap {
+            title = isStale ? "Recording didn't start — open the app" : "Tap to start recording"
+        } else if state.interrupted {
             title = "Paused by a call — tap to resume"
         } else {
             title = state.isPaused ? "Paused" : "Recording"
         }
-        timerRunning = !state.isPaused && !state.interrupted
+        timerRunning = !state.isPaused && !state.interrupted && !state.needsTap
         showsResume = state.interrupted
-        compactSymbol = (state.isPaused || state.interrupted) ? "pause.circle.fill" : "record.circle"
+        compactSymbol = state.needsTap ? "record.circle" : (state.isPaused || state.interrupted) ? "pause.circle.fill" : "record.circle"
     }
 }

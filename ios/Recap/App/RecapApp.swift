@@ -1,5 +1,6 @@
 import AppIntents
 import SwiftUI
+import UIKit
 
 @main
 struct RecapApp: App {
@@ -7,6 +8,7 @@ struct RecapApp: App {
     @State private var router = AppRouter.State()
     @State private var wasInBackground = false
     @State private var store: RecordingStore
+    private let starter: IntentStartCoordinator
 
     init() {
         Analytics.configure()
@@ -44,6 +46,35 @@ struct RecapApp: App {
         let resumer = RecordingResumeCoordinator()
         resumer.install { await store.resume(source: "live_activity") }
         AppDependencyManager.shared.add(dependency: resumer)
+
+        // Start from outside the app: Siri, Shortcuts, the Action button, Control Center, widgets, links.
+        let starter = IntentStartCoordinator(
+            recorder: store,
+            isLocked: { !UIApplication.shared.isProtectedDataAvailable },
+            track: { name, properties in Analytics.track(name, properties) },
+            showTapToStart: { await TapToStartCard.show() }
+        )
+        self.starter = starter
+        let startBridge = RecordingStartCoordinator()
+        startBridge.install(
+            start: { source, foregrounded in
+                let outcome = await starter.start(source: source, foregrounded: foregrounded)
+                // A tap on the card while a recording already runs is answered by ending it too.
+                if outcome == .ignored { await TapToStartCard.end() }
+                return outcome
+            },
+            foregroundFailed: { source in await starter.foregroundFailed(source: source) }
+        )
+        AppDependencyManager.shared.add(dependency: startBridge)
+        let pauser = RecordingPauseCoordinator()
+        pauser.install {
+            switch PauseToggle.action(for: await store.state) {
+            case .pause: await store.pause()
+            case .resume: await store.resume(source: "live_activity")
+            case .nothing: break
+            }
+        }
+        AppDependencyManager.shared.add(dependency: pauser)
     }
 
     var body: some Scene {
@@ -51,7 +82,15 @@ struct RecapApp: App {
             HomePlaceholderView()
                 .safeAreaInset(edge: .bottom) { RecorderPanel(store: store) }
                 .onOpenURL { url in
-                    router.lastRoute = AppRouter.route(url, scheme: AppRouter.bundleScheme)
+                    let route = AppRouter.route(url, scheme: AppRouter.bundleScheme)
+                    router.lastRoute = route
+                    if route == .record {
+                        // The app is on screen, so the lock question is settled; a start while recording is ignored.
+                        let source = AppRouter.source(for: url)
+                        Task {
+                            if await starter.start(source: source, foregrounded: true) == .ignored { await TapToStartCard.end() }
+                        }
+                    }
                 }
         }
         .onChange(of: scenePhase) { _, phase in
