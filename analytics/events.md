@@ -9,7 +9,7 @@
 | Event | When it fires | Properties | Question | Status |
 |---|---|---|---|---|
 | `app_opened` | Once per cold launch and on each return from background | `launch` (`cold` \| `warm`) | How often is the app opened, cold versus warm? | live |
-| `screen_viewed` | A screen appears | `screen` (`list` \| `recording` \| `detail` \| `settings` \| `onboarding`) | Which screens are used? | planned |
+| `screen_viewed` | A screen appears | `screen` (`list` \| `recording` \| `detail` \| `settings` \| `onboarding`) | Which screens are used? | live |
 | `onboarding_completed` | Onboarding finishes | `mic_granted` (bool) | Do people grant the microphone? | planned |
 | `recording_started` | A recording begins | `source` (`app_button` \| `control` \| `shortcut` \| `widget` \| `deep_link` \| `live_activity`), `language_hint` (`pl` \| `en` \| `mixed`), `locked` (bool) | Do people start meetings from outside the app more than from the app? | live |
 | `recording_stopped` | A recording ends | `duration_s` (int), `gap_count` (int), `size_mb` (int), `reason` (`user` \| `low_space` \| `live_activity` \| `intent`) | Do long recordings finish cleanly? | live |
