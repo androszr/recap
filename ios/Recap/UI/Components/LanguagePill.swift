@@ -3,6 +3,8 @@ import SwiftUI
 /// The small PL / EN / Mixed switch.
 struct LanguagePill: View {
     @Binding var selection: LanguageHint
+    /// False inside the record dock, which is the glass.
+    var glass = true
 
     static func short(_ hint: LanguageHint) -> String {
         switch hint {
@@ -32,7 +34,7 @@ struct LanguagePill: View {
                 }
             }
         } label: {
-            PillLabel(hint: selection)
+            PillLabel(hint: selection, glass: glass)
         }
         .haptic(.selection, trigger: selection)
         .accessibilityLabel(Self.accessibilityLabel(selection))
@@ -42,6 +44,7 @@ struct LanguagePill: View {
 /// The visible face of the pill. A separate view so screen checks can render it: `ImageRenderer` draws a `Menu` as a placeholder.
 struct PillLabel: View {
     let hint: LanguageHint
+    var glass = true
 
     var body: some View {
         HStack(spacing: Space.xs) {
@@ -51,7 +54,18 @@ struct PillLabel: View {
         .foregroundStyle(RecapColor.textPrimary)
         .padding(.horizontal, Space.m)
         .frame(minHeight: Metric.minTapTarget)
-        .recapGlass(in: Capsule(), interactive: true)
+        .background {
+            if !glass { Capsule().fill(RecapColor.textPrimary.opacity(0.08)) }
+        }
+        .modifier(PillGlass(enabled: glass))
+    }
+}
+
+private struct PillGlass: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled { content.recapGlass(in: Capsule(), interactive: true) } else { content }
     }
 }
 
