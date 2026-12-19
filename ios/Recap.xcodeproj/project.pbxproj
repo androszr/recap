@@ -57,9 +57,43 @@
 	3F1F23E446366269B41515D1 /* RecapWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RecapWidgets.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+/* DENY-LIST: RecapWidgets also syncs the Recap folder, and every file listed below is EXCLUDED from it. Only Shared/* and Intents/StopRecordingIntent.swift stay in the widget. Every new file under Recap/ outside Shared/ (and any other Intents/ file that must stay app-only) needs a line here, or it compiles into the widget. */
+	A1B2C3D4E5F60718293A4B5C /* Exceptions for "Recap" folder in "RecapWidgets" target */ = {
+		isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+		membershipExceptions = (
+			App/AppRouter.swift,
+			App/RecapApp.swift,
+			PrivacyInfo.xcprivacy,
+			Recording/AudioCapturing.swift,
+			Recording/AudioFormat.swift,
+			Recording/AudioStitcher.swift,
+			Recording/ChunkWriter.swift,
+			Recording/DiskSpace.swift,
+			Recording/LiveActivityController.swift,
+			Recording/RecordingStore.swift,
+			Storage/DoneManifest.swift,
+			Storage/LanguageHint.swift,
+			Storage/MeetingFileSystem.swift,
+			Storage/MeetingFolder.swift,
+			Storage/MeetingFolderWriter.swift,
+			Storage/MeetingLibrary.swift,
+			Storage/MeetingMeta.swift,
+			Support/Analytics.swift,
+			"Support/Bundle+Info.swift",
+			UI/HomePlaceholderView.swift,
+			UI/RecorderPanel.swift,
+		);
+		target = 2E21AC6483884D995CD3FCDD /* RecapWidgets */;
+	};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 	12E12C3DAE41FD37573BA473 /* Recap */ = {
 		isa = PBXFileSystemSynchronizedRootGroup;
+		exceptions = (
+			A1B2C3D4E5F60718293A4B5C /* Exceptions for "Recap" folder in "RecapWidgets" target */,
+		);
 		path = Recap;
 		sourceTree = "<group>";
 	};
@@ -180,6 +214,7 @@
 		);
 		fileSystemSynchronizedGroups = (
 			3F7720E7059CA9B6D21A6DAC /* RecapWidgets */,
+			12E12C3DAE41FD37573BA473 /* Recap */,
 		);
 		name = RecapWidgets;
 		productName = RecapWidgets;

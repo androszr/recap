@@ -1,0 +1,260 @@
+import Foundation
+import Testing
+@testable import Recap
+
+@MainActor
+private final class Harness {
+    let root = FileManager.default.temporaryDirectory.appending(path: "recap-store-\(UUID().uuidString)", directoryHint: .isDirectory)
+    let capture = FakeAudioCapture()
+    let session = FakeAudioSession()
+    let activity = FakeLiveActivity()
+    let clock = FakeClock()
+    let log = EventLog()
+    let shared: SharedState
+    let defaults: UserDefaults
+    var freeBytes: Int64 = 500_000_000
+    var permission = true
+    var store: RecordingStore!
+
+    var meetingsRoot: URL { root.appending(path: "Meetings", directoryHint: .isDirectory) }
+    var inProgressRoot: URL { root.appending(path: "InProgress", directoryHint: .isDirectory) }
+
+    init() {
+        let suite = "recap.store.tests.\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suite)!
+        shared = SharedState(defaults: defaults)
+        store = RecordingStore(
+            capture: capture,
+            audioSession: session,
+            liveActivity: activity,
+            clock: clock,
+            freeBytes: { [unowned self] in self.freeBytes },
+            micPermission: { [unowned self] in self.permission },
+            inProgressRoot: inProgressRoot,
+            writer: MeetingFolderWriter(root: meetingsRoot),
+            shared: shared,
+            defaults: defaults,
+            languageHint: .pl,
+            track: { [log] name, properties in log.events.append((name, properties)) }
+        )
+    }
+
+    func meetingFolders() -> [URL] {
+        ((try? FileManager.default.contentsOfDirectory(at: meetingsRoot, includingPropertiesForKeys: nil)) ?? [])
+            .filter { !$0.lastPathComponent.hasPrefix(".") }
+    }
+
+    func inProgressFolders() -> [URL] {
+        (try? FileManager.default.contentsOfDirectory(at: inProgressRoot, includingPropertiesForKeys: nil)) ?? []
+    }
+
+    func meta(of folder: URL) throws -> MeetingMeta {
+        try JSONDecoder().decode(MeetingMeta.self, from: Data(contentsOf: folder.appending(path: "meta.json")))
+    }
+
+    func run(_ seconds: Int) {
+        capture.emit(seconds: seconds)
+        clock.advance(TimeInterval(seconds))
+    }
+
+    deinit { try? FileManager.default.removeItem(at: root) }
+}
+
+@MainActor
+struct RecordingStoreTests {
+    @Test func recordPauseResumeStopWritesMeeting() async throws {
+        let h = Harness()
+        await h.store.start()
+        #expect(h.store.state == .recording)
+        h.run(40)
+        await h.store.pause()
+        #expect(h.store.state == .paused)
+        h.clock.advance(20)
+        await h.store.resume()
+        h.run(10)
+        await h.store.stop(reason: .user)
+
+        #expect(h.store.state == .idle)
+        let folders = h.meetingFolders()
+        #expect(folders.count == 1)
+        let folder = try #require(folders.first)
+        for name in ["audio.m4a", "meta.json", "DONE.json"] {
+            #expect(FileManager.default.fileExists(atPath: folder.appending(path: name).path))
+        }
+        let meta = try h.meta(of: folder)
+        #expect(abs(meta.durationS - 50) <= 1)
+        #expect(meta.languageHint == .pl)
+        #expect(meta.gaps.isEmpty)
+        #expect(h.inProgressFolders().isEmpty)
+        #expect(h.log.last("recording_stopped")?["reason"] as? String == "user")
+    }
+
+    @Test func languageHintChosenBeforeStopLandsInMeeting() async throws {
+        let h = Harness()
+        await h.store.start(languageHint: .pl)
+        h.run(5)
+        await h.store.pause()
+        h.store.setLanguageHint(.mixed)
+        await h.store.stop(reason: .user)
+        let folder = try #require(h.meetingFolders().first)
+        #expect(try h.meta(of: folder).languageHint == .mixed)
+    }
+
+    @Test func doubleStartIgnored() async {
+        let h = Harness()
+        await h.store.start()
+        await h.store.start()
+        #expect(h.capture.startCount == 1)
+        #expect(h.activity.started.count == 1)
+        #expect(h.log.names().filter { $0 == "recording_started" }.count == 1)
+        await h.store.stop(reason: .user)
+    }
+
+    @Test func refusesBelowStartMinimum() async {
+        let h = Harness()
+        h.freeBytes = 199_000_000
+        await h.store.start()
+        #expect(h.store.state == .idle)
+        #expect(h.store.error == .noSpace)
+        #expect(h.capture.startCount == 0)
+        #expect(h.log.last("recording_failed")?["reason"] as? String == "no_space")
+    }
+
+    @Test func lowSpaceStopsAtChunkBoundary() async throws {
+        let h = Harness()
+        await h.store.start()
+        h.freeBytes = 49_000_000
+        h.run(30)
+        await h.store.waitUntilSettled()
+        #expect(h.store.state == .idle)
+        #expect(h.meetingFolders().count == 1)
+        #expect(h.log.last("recording_stopped")?["reason"] as? String == "low_space")
+    }
+
+    @Test func liveActivityFailureRefusesRecording() async {
+        let h = Harness()
+        h.activity.failOnStart = true
+        await h.store.start()
+        #expect(h.store.state == .idle)
+        #expect(h.store.error == .liveActivityUnavailable)
+        #expect(!h.capture.isCapturing)
+        #expect(h.capture.stopCount >= 1)
+        #expect(h.session.deactivateCount >= 1)
+        #expect(h.inProgressFolders().isEmpty)
+        #expect(h.meetingFolders().isEmpty)
+        #expect(h.log.last("recording_failed")?["reason"] as? String == "engine_error")
+        #expect(h.shared.active == false)
+    }
+
+    @Test func permissionDeniedRefuses() async {
+        let h = Harness()
+        h.permission = false
+        await h.store.start()
+        #expect(h.store.error == .permissionDenied)
+        #expect(h.store.state == .idle)
+        #expect(h.log.last("recording_failed")?["reason"] as? String == "permission_denied")
+    }
+
+    @Test func sessionActivationFailureRefuses() async {
+        let h = Harness()
+        h.session.failOnActivate = true
+        await h.store.start()
+        #expect(h.store.error == .sessionActivation)
+        #expect(h.capture.startCount == 0)
+        #expect(h.log.last("recording_failed")?["reason"] as? String == "session_activation")
+    }
+
+    @Test func engineStartFailureRefuses() async {
+        let h = Harness()
+        h.capture.throwOnStart = true
+        await h.store.start()
+        #expect(h.store.error == .engineError)
+        #expect(h.store.state == .idle)
+        #expect(h.inProgressFolders().isEmpty)
+        #expect(h.activity.started.isEmpty)
+        #expect(h.log.last("recording_failed")?["reason"] as? String == "engine_error")
+    }
+
+    @Test func liveActivityTracksPauseAndStop() async {
+        let h = Harness()
+        #expect(h.shared.active == false)
+        await h.store.start()
+        #expect(h.activity.started.count == 1)
+        #expect(h.activity.started[0].isPaused == false)
+        #expect(h.shared.active)
+        h.run(12)
+        await h.store.pause()
+        #expect(h.activity.updates.last?.isPaused == true)
+        #expect(abs((h.activity.updates.last?.pausedElapsed ?? 0) - 12) < 0.5)
+        h.clock.advance(5)
+        await h.store.resume()
+        #expect(h.activity.updates.last?.isPaused == false)
+        #expect(h.shared.active)
+        let updatesBeforeStop = h.activity.updates.count
+        h.run(7)
+        await h.store.stop(reason: .user)
+        #expect(h.activity.updates.count == updatesBeforeStop + 1)
+        #expect(h.activity.updates.last?.isPaused == true)
+        #expect(abs((h.activity.updates.last?.pausedElapsed ?? 0) - 19) < 0.5)
+        #expect(h.activity.endCount == 1)
+        #expect(h.shared.active == false)
+        #expect(h.shared.startedAt == nil)
+    }
+
+    @Test func stopFromLiveActivityReportsReason() async {
+        let h = Harness()
+        await h.store.start()
+        h.run(3)
+        await h.store.pause()
+        await h.store.stop(reason: .live_activity)
+        #expect(h.store.state == .idle)
+        #expect(h.log.last("recording_stopped")?["reason"] as? String == "live_activity")
+        #expect(h.meetingFolders().count == 1)
+    }
+
+    @Test func levelPublishedAt15Hz() async {
+        let h = Harness()
+        var values: [Float] = []
+        h.store.onLevel = { values.append($0) }
+        await h.store.start()
+        h.capture.emit(seconds: 1)
+        #expect(abs(values.count - 15) <= 1)
+        await h.store.pause()
+        #expect(h.store.level == 0)
+        let before = values.count
+        h.capture.emit(seconds: 1)
+        #expect(values.count == before)
+        await h.store.stop(reason: .user)
+    }
+
+    @Test func controlAvailabilityFollowsState() async {
+        let h = Harness()
+        #expect(h.store.canRecord && !h.store.canPause && !h.store.canResume && !h.store.canStop)
+        await h.store.start()
+        #expect(!h.store.canRecord && h.store.canPause && !h.store.canResume && h.store.canStop)
+        await h.store.pause()
+        #expect(!h.store.canRecord && !h.store.canPause && h.store.canResume && h.store.canStop)
+        await h.store.resume()
+        await h.store.stop(reason: .user)
+        #expect(h.store.canRecord && !h.store.canStop)
+    }
+
+    @Test func trackedEventsCarryNoPersonalData() async {
+        let h = Harness()
+        await h.store.start()
+        h.run(2)
+        await h.store.stop(reason: .user)
+        h.permission = false
+        await h.store.start()
+        let allowed: [String: Set<String>] = [
+            "recording_started": ["source", "language_hint", "locked"],
+            "recording_stopped": ["duration_s", "gap_count", "size_mb", "reason"],
+            "recording_failed": ["reason", "source"],
+        ]
+        #expect(h.log.events.count == 3)
+        for event in h.log.events {
+            let keys = Set(event.properties.keys)
+            #expect(keys == allowed[event.name], "\(event.name) carried \(keys)")
+        }
+    }
+}
