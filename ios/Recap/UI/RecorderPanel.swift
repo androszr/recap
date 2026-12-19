@@ -9,7 +9,7 @@ struct RecorderPanel: View {
             if let error = store.error {
                 Text(error.message)
                     .font(.footnote)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(.orange)
                     .multilineTextAlignment(.center)
             }
 
