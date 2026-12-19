@@ -1,7 +1,20 @@
 import AppIntents
 
 /// What a start from outside the app came to.
-enum StartOutcome: Sendable, Equatable { case started, needsForeground, ignored, fellBack, failed }
+nonisolated enum StartOutcome: Sendable, Equatable {
+    case started, needsForeground, ignored, fellBack, failed
+
+    /// The words Siri or Shortcuts shows when a start ends here with nothing recording and nothing on
+    /// screen to say why (microphone off, no space); `nil` for every outcome the person can already see.
+    var intentFailure: StartRecordingFailure? { self == .failed ? StartRecordingFailure() : nil }
+}
+
+/// Thrown by `StartRecordingIntent` so a failed start is never a silent no-op in Siri or Shortcuts.
+nonisolated struct StartRecordingFailure: Error, Equatable, CustomLocalizedStringResourceConvertible {
+    var localizedStringResource: LocalizedStringResource {
+        "Recording didn't start. Open the app to see why."
+    }
+}
 
 /// The bridge between the start intents and the recorder. The intents are compiled into the widget
 /// extension too, which cannot see `RecordingStore`; the app installs the real actions at launch.
@@ -51,7 +64,7 @@ struct StartRecordingIntent: AudioRecordingIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        let outcome = await coordinator.start(source: source, foregrounded: false)
+        var outcome = await coordinator.start(source: source, foregrounded: false)
         if outcome == .needsForeground {
             do {
                 try await continueInForeground(nil, alwaysConfirm: false)
@@ -60,8 +73,10 @@ struct StartRecordingIntent: AudioRecordingIntent {
                 await coordinator.foregroundFailed(source: source)
                 return .result()
             }
-            _ = await coordinator.start(source: source, foregrounded: true)
+            outcome = await coordinator.start(source: source, foregrounded: true)
         }
+        // Microphone off or no space, with the app possibly never on screen: say so rather than end quietly.
+        if let failure = outcome.intentFailure { throw failure }
         return .result()
     }
 }

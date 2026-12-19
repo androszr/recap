@@ -111,3 +111,12 @@ struct IntentStartCoordinatorTests {
         #expect(rig.events.first?.properties["source"] as? String == "control")
     }
 }
+
+struct StartOutcomeTests {
+    @Test func onlyAFailedStartIsReportedBackToSiri() {
+        #expect(StartOutcome.failed.intentFailure != nil)
+        for quiet in [StartOutcome.started, .needsForeground, .ignored, .fellBack] {
+            #expect(quiet.intentFailure == nil)
+        }
+    }
+}
