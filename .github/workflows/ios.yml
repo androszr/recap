@@ -107,3 +107,10 @@ jobs:
       # which runs in-process since iOS 16, is the second and third.
       - name: Refuse a missing privacy usage string
         run: python3 scripts/check-privacy-strings.py
+
+      # Export options, encryption answer, launch screen, version numbers, the
+      # icon (1024 square, no alpha) and the privacy manifests: each is a way
+      # an upload is refused hours after the push, and each is readable from
+      # source. See scripts/check-release-config.py.
+      - name: Refuse a release config App Store Connect would bounce
+        run: python3 scripts/check-release-config.py
