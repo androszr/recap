@@ -53,7 +53,7 @@ spawned on judgment when the diff touches its domain through other files.
 
 ## Architecture
 
-**Targets** (`ios/Recap.xcodeproj`, hand-authored, no generator): `Recap` (application), `RecapWidgets` (app extension, embedded via "Embed Foundation Extensions"; empty widget bundle for now), `RecapTests` (unit tests, Swift Testing, hosted by the app). Each has one `PBXFileSystemSynchronizedRootGroup` (`ios/Recap/`, `ios/RecapWidgets/`, `ios/RecapTests/`). `ios/Config/` is a plain group in **no** target.
+**Targets** (`ios/Recap.xcodeproj`, hand-authored, no generator): `Recap` (application), `RecapWidgets` (app extension, embedded via "Embed Foundation Extensions"; widget bundle holds `RecordingLiveActivity`), `RecapTests` (unit tests, Swift Testing, hosted by the app). Each has a `PBXFileSystemSynchronizedRootGroup` (`ios/Recap/`, `ios/RecapWidgets/`, `ios/RecapTests/`). `ios/Config/` is a plain group in **no** target.
 
 **Config chain:** `Config/Base.xcconfig` (project-level; the one place for `APP_DISPLAY_NAME`, `APP_BUNDLE_ID`, `APP_GROUP_ID`, `URL_SCHEME`, `ONEDRIVE_FOLDER_NAME`, PostHog key and host, deployment target, Swift settings) -> `Debug.xcconfig` / `Release.xcconfig` (the `Recap` target: its plist and entitlements twin) -> `Local.xcconfig` (git-ignored, `#include?` last line; holds the PostHog key and team id). Plists: `Info.plist` and `Info-Debug.plist` are identical twins, `Widgets-Info.plist` for the extension. Entitlements: Debug and Release twins plus `RecapWidgets.entitlements`, App Group only.
 
@@ -104,6 +104,7 @@ coding.
    `.minute()` — "10:0" beside money is a wrong number. *(verifier grep, CI)*
 8. **Never commit or push** unless explicitly asked. A run inside its card
    worktree commits to that card's own branch; that is asked for.
+9. **A new file under `ios/Recap/` outside `Shared/` is added to the RecapWidgets exception list** in `project.pbxproj`, or it compiles into the widget (PostHog and other app-only imports then fail the build).
 
 
 ## What the tests cannot see
