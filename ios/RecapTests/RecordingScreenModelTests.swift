@@ -45,8 +45,17 @@ struct RecordingScreenModelTests {
         #expect(interrupted.primaryControl == .resume)
         #expect(interrupted.showsInterruptionBanner)
         #expect(interrupted.banner == .pausedByCall)
-        #expect(interrupted.banner?.text == "Paused by a call")
-        #expect(interrupted.banner?.actionTitle == "Resume")
+        #expect(interrupted.banner?.text == "Paused by a call. Press Resume when you're back in the meeting.")
+        // Resume lives in the dock alone: the notice never offers a second one.
+        #expect(interrupted.banner?.actionTitle == nil)
+    }
+
+    @Test func pausedAndInterruptedSayNothingIsLost() {
+        #expect(model(.paused).reassurance == Model.savedLine)
+        #expect(model(.interrupted).reassurance == Model.savedLine)
+        for state in [RecordingStore.State.idle, .recording, .finishing] {
+            #expect(model(state).reassurance == nil)
+        }
     }
 
     @Test func callBannerShowsOnlyWhileACallHasPausedTheMeeting() {
@@ -105,12 +114,12 @@ struct RecordingScreenModelTests {
         #expect(banner?.text.contains("Live Activities") == true)
     }
 
-    /// A Resume refused during a call says so in words, and still offers Resume.
+    /// A Resume refused during a call says so in words; the dock still offers Resume, the notice does not.
     @Test func refusedResumeDuringACallSaysWhy() {
         let banner = model(.interrupted, error: .cannotResumeYet).banner
         #expect(banner == .cannotResumeYet)
         #expect(banner?.text.contains("after the call") == true)
-        #expect(banner?.actionTitle == "Resume")
+        #expect(banner?.actionTitle == nil)
     }
 
     @Test func otherStartFailuresSayTryAgain() {

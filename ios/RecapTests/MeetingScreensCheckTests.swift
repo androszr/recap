@@ -44,7 +44,7 @@ struct MeetingScreensCheckTests {
     @Test func listEmpty() {
         check("List empty", ContentUnavailableView(
             "No meetings yet", systemImage: "waveform",
-            description: Text("Your meetings will appear here — tap the red button to start")).frame(height: 1200)
+            description: Text("Press the red button when the meeting starts. Your recordings collect here, newest first.")).frame(height: 1200)
             .background(RecapColor.groupedSurface))
     }
 

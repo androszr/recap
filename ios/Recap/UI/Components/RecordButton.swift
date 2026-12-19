@@ -1,10 +1,12 @@
 import SwiftUI
 
-/// The hero record button: a glassy disc with a red core.
+/// The hero record button: a red disc, on its own glass or, inside the record dock, on the dock's.
 struct RecordButton: View {
     enum Mode: Equatable { case idle, recording, paused }
 
     let mode: Mode
+    /// False inside the record dock, which is the glass; the button is then a solid red disc on it.
+    var glass = true
     let action: () -> Void
 
     @ScaledMetric(relativeTo: .largeTitle) private var scaledDiameter: CGFloat = Metric.recordButtonDiameter
@@ -57,7 +59,7 @@ struct RecordButton: View {
                     .symbolEffect(.bounce, value: policy.allowsSymbolBounce ? bounce : 0)
             }
             .frame(width: diameter, height: diameter)
-            .recapGlass(in: Circle(), tint: RecapColor.recording.opacity(0.35), interactive: true)
+            .modifier(RecordGlass(enabled: glass))
         }
         .buttonStyle(.plain)
         .frame(minWidth: diameter, minHeight: diameter)
@@ -66,6 +68,19 @@ struct RecordButton: View {
         .sensoryFeedback(trigger: mode) { old, new in Self.hapticEvent(from: old, to: new)?.feedback }
         .accessibilityLabel(Self.accessibilityLabel(for: mode))
         .accessibilityHint(Self.accessibilityHint(for: mode))
+    }
+}
+
+/// The button's own glass, left off when it sits in the dock (no glass on glass).
+private struct RecordGlass: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.recapGlass(in: Circle(), tint: RecapColor.recording.opacity(0.35), interactive: true)
+        } else {
+            content
+        }
     }
 }
 

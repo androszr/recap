@@ -36,6 +36,8 @@ struct RecordFlowView: View {
             ? .easeInOut(duration: 0.2)
             : .spring(duration: 0.45, bounce: 0.15)
 
+        // One glass container for both screens, so the dock morphs between them.
+        GlassEffectContainer(spacing: Space.xs) {
         ZStack {
             if current.showsRecordingScreen {
                 RecordingView(
@@ -58,6 +60,7 @@ struct RecordFlowView: View {
                     onDismissBanner: { dismissed = current.banner })
                     .transition(.opacity)
             }
+        }
         }
         .animation(animation, value: current.showsRecordingScreen)
         .onChange(of: store.state) { _, new in if new == .starting { dismissed = nil; recordedSinceLaunch = true } }
