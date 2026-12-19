@@ -61,7 +61,7 @@ extension Notification.Name {
 /// Copies every stopped meeting into the chosen OneDrive folder, `DONE.json` last, and retries what fails.
 @MainActor @Observable
 final class HandoffCoordinator {
-    enum Trigger: String { case stop, launch, foreground, folderChosen, presenter, retryTimer }
+    enum Trigger: String { case stop, launch, foreground, folderChosen, presenter, retryTimer, userRetry }
     enum PauseReason: String { case noFolder, folderLost, unavailable, blockedByPolicy }
 
     private static let log = Logger(subsystem: "recap", category: "handoff")
@@ -224,6 +224,28 @@ final class HandoffCoordinator {
         guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
         change(&entries[index])
         persist()
+    }
+
+    // MARK: Reading and retrying (the screens)
+
+    /// The newest revision queued for a meeting folder.
+    func entry(for folder: String) -> QueueEntry? {
+        entries.filter { $0.folder == folder }.max { $0.revision < $1.revision }
+    }
+
+    /// Resets the wait of one meeting's unfinished entries (or all of them with `nil`) and drains now. A drain already
+    /// running is reused: the kick only asks it to run once more.
+    func retry(folder: String? = nil) {
+        for entry in entries where pending(entry) && (folder == nil || entry.folder == folder) {
+            let stamp = now()
+            update(entry.id) {
+                $0.attempts = 0
+                $0.nextAttemptAt = stamp
+            }
+        }
+        pause = nil
+        track("handoff_retried", ["trigger": "user"])
+        kick(.userRetry)
     }
 
     // MARK: Kick and drain

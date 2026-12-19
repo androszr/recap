@@ -8,6 +8,8 @@ struct OneDriveSetupPage: View {
     @State private var showPicker = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private var copy: OneDriveOnboardingContent { .make(route: route) }
+
     private var chosenName: String? {
         if case .ready(_, let name) = folder.state { name } else { nil }
     }
@@ -20,7 +22,7 @@ struct OneDriveSetupPage: View {
                 .symbolEffect(.bounce, value: reduceMotion ? 0 : folder.choiceCount)
                 .padding(.top, Space.hero)
                 .accessibilityHidden(true)
-            Text(OneDriveSetupCopy.title)
+            Text(copy.title)
                 .font(.recapTitle)
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
@@ -73,7 +75,9 @@ struct OneDriveSetupPage: View {
                     .symbolEffect(.bounce, value: reduceMotion ? 0 : folder.choiceCount)
             }
         case .shareSheet:
-            Text(OneDriveSetupCopy.body(route) ?? "").font(.recapBody)
+            ForEach(Array(copy.bodyLines.enumerated()), id: \.offset) { _, line in
+                Text(line).font(.recapBody)
+            }
         }
     }
 

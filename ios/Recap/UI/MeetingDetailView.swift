@@ -11,10 +11,34 @@ struct MeetingDetailView: View {
     @State private var player = PlayerModel()
     @State private var confirmingDelete = false
     @State private var deleteTrigger = 0
+    @State private var retryTrigger = 0
+    @State private var shareRequest: ShareRequest?
+    @State private var preparingShare = false
+
+    /// The row as the hand-off sees it now, so the chip follows the queue while the screen is open.
+    private var current: MeetingRow { model.row(for: row.id) ?? row }
+
+    private func send(whole: Bool) {
+        let folder = row.audioURL.deletingLastPathComponent()
+        guard !preparingShare, shareRequest == nil else { return }
+        preparingShare = true
+        Task {
+            shareRequest = await ShareRequest.make(folder: folder, whole: whole, source: .detail)
+            preparingShare = false
+        }
+    }
 
     var body: some View {
         ScrollView {
-            MeetingDetailContent(row: row, player: player, onDelete: { confirmingDelete = true })
+            MeetingDetailContent(
+                row: current, player: player,
+                onDelete: { confirmingDelete = true },
+                onRetry: {
+                    retryTrigger += 1
+                    model.retry(folder: row.folderName)
+                },
+                onSend: { send(whole: $0) },
+                sendDisabled: preparingShare || shareRequest != nil)
                 .padding(.horizontal, Space.l)
                 .padding(.bottom, MeetingListView.recordEntryClearance)
         }
@@ -41,9 +65,13 @@ struct MeetingDetailView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Delete this meeting? It is removed from this iPhone.")
+            Text(MeetingListModel.deleteConfirmation)
         }
         .sensoryFeedback(.warning, trigger: deleteTrigger)
+        .sensoryFeedback(.success, trigger: retryTrigger)
+        .sheet(item: $shareRequest) { request in
+            SystemShareSheet(request: request).presentationDetents([.medium, .large])
+        }
         .onAppear {
             Analytics.track("screen_viewed", ["screen": "detail"])
             if let system = SystemAudioPlayer(url: row.audioURL) { player.load(system) }
@@ -80,12 +108,19 @@ struct MeetingDetailContent: View {
     let row: MeetingRow
     let player: PlayerModel
     var onDelete: () -> Void = {}
+    /// Tapping the chip while it says failed.
+    var onRetry: () -> Void = {}
+    /// Send to OneDrive: `true` for the whole meeting, `false` for the audio alone.
+    var onSend: (Bool) -> Void = { _ in }
+    /// True while a share is being prepared or shown, so a second tap cannot rebuild the same zip.
+    var sendDisabled = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xl) {
             header
             if !row.gaps.isEmpty { gaps }
             MeetingPlayerView(player: player)
+            sendRow
             Text("Your Mac will transcribe this")
                 .font(.recapBody)
                 .foregroundStyle(.secondary)
@@ -122,6 +157,47 @@ struct MeetingDetailContent: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(LanguagePill.accessibilityLabel(row.languageHint))
         StatusChip(kind: row.statusKind)
+        handoffChip
+    }
+
+    /// The hand-off chip; while it says failed, one tap tries the hand-off again.
+    @ViewBuilder private var handoffChip: some View {
+        if row.handoff.isFailed {
+            Button(action: onRetry) {
+                StatusChip(kind: row.handoff.chipKind)
+                    .frame(minHeight: Metric.minTapTarget)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(row.handoff.chipKind.accessibilityLabel)
+            .accessibilityAddTraits(.isButton)
+        } else {
+            StatusChip(kind: row.handoff.chipKind)
+        }
+    }
+
+    /// The backup route: the phone's share sheet with the meeting, so it can be saved into bob-meetings by hand.
+    private var sendRow: some View {
+        GlassEffectContainer(spacing: Space.m) {
+            HStack(spacing: Space.m) {
+                Button { onSend(true) } label: {
+                    Label("Send to OneDrive", systemImage: "square.and.arrow.up")
+                        .font(.recapHeadline)
+                        .frame(maxWidth: .infinity, minHeight: Metric.minTapTarget)
+                }
+                .buttonStyle(.glassProminent)
+                .accessibilityLabel("Send to OneDrive")
+                Menu {
+                    Button { onSend(false) } label: { Label("Send audio only", systemImage: "waveform") }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .frame(minWidth: Metric.minTapTarget, minHeight: Metric.minTapTarget)
+                }
+                .buttonStyle(.glass)
+                .accessibilityLabel("More ways to send")
+            }
+            .disabled(sendDisabled)
+        }
     }
 
     private var gaps: some View {

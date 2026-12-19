@@ -85,7 +85,7 @@ struct OnboardingPageContent: View {
         case .welcome: "Record every meeting with one tap"
         case .microphone: "Allow the microphone"
         case .startAnywhere: "Start without opening the app"
-        case .oneDrive: OneDriveSetupCopy.title
+        case .oneDrive: OneDriveOnboardingContent.make(route: HandoffPolicy.mainRoute).title
         }
     }
 
@@ -186,8 +186,14 @@ private struct StartRow: View {
 
 /// Owns the model for the cover `RecapApp` presents.
 struct OnboardingHost: View {
-    @State private var model = OnboardingModel(
-        pages: OnboardingModel.pages(inserting: .oneDrive, beforeLast: OnboardingModel.defaultPages))
+    @State private var model: OnboardingModel
+
+    /// `folderChosen`: whether a OneDrive folder is saved and not lost when the person finishes (for the event).
+    init(folderChosen: @escaping () -> Bool = { false }) {
+        _model = State(initialValue: OnboardingModel(
+            pages: OnboardingModel.pages(inserting: .oneDrive, beforeLast: OnboardingModel.defaultPages),
+            folderChosen: folderChosen))
+    }
 
     var body: some View {
         OnboardingView(model: model)
