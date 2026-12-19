@@ -29,12 +29,18 @@ struct MeetingRowView: View {
         }
         .font(.recapBody)
         .foregroundStyle(RecapColor.textSecondary)
-        HStack(spacing: Space.s) {
-            Text(LanguagePill.short(row.languageHint))
-                .font(.recapChip)
-                .foregroundStyle(RecapColor.textSecondary)
-            StatusChip(kind: row.statusKind)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.s) { badges }
+            VStack(alignment: .leading, spacing: Space.xs) { badges }
         }
+    }
+
+    @ViewBuilder private var badges: some View {
+        Text(LanguagePill.short(row.languageHint))
+            .font(.recapChip)
+            .foregroundStyle(RecapColor.textSecondary)
+        if row.chip == .recovered { StatusChip(kind: row.statusKind) }
+        StatusChip(kind: row.handoff.chipKind)
     }
 }
 
@@ -62,6 +68,10 @@ struct MeetingListView: View {
     var onDefaultLanguageChange: ((LanguageHint) -> Void)?
     @State private var settingsModel: SettingsModel?
     @State private var showSettings = false
+    @State private var showPicker = false
+    @State private var shareRequest: ShareRequest?
+    @State private var preparingShare = false
+    @Environment(OneDriveFolderModel.self) private var folderModel: OneDriveFolderModel?
 
     @Namespace private var namespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -115,17 +125,52 @@ struct MeetingListView: View {
             Button("Delete", role: .destructive) { model.confirmDelete(source: .list) }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Delete this meeting? It is removed from this iPhone.")
+            Text(MeetingListModel.deleteConfirmation)
         }
         .alert("Couldn't delete this meeting", isPresented: Binding(
             get: { model.deleteFailed }, set: { if !$0 { model.dismissDeleteError() } })
         ) {
             Button("OK", role: .cancel) {}
         }
+        .oneDriveFolderChooser(folder: folderModel ?? OneDriveFolderModel.inert(), source: .banner, showPicker: $showPicker)
+        .sheet(item: $shareRequest) { request in
+            SystemShareSheet(request: request).presentationDetents([.medium, .large])
+        }
         .onAppear { Analytics.track("screen_viewed", ["screen": "list"]) }
     }
 
+    @ViewBuilder private var bannerInset: some View {
+        if let banner = model.banner {
+            AttentionBannerView(banner: banner, onAction: { perform($0) })
+                .disabled(preparingShare)
+                .padding(.horizontal, Space.l)
+                .padding(.vertical, Space.s)
+                .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+        }
+    }
+
+    private func perform(_ action: BannerAction) {
+        switch action {
+        case .chooseFolder: showPicker = true
+        case .tryAgain: model.retryAll()
+        case .ok: model.dismissBanner()
+        case .sendToOneDrive:
+            guard !preparingShare, shareRequest == nil, let folder = model.folderForBannerShare() else { return }
+            preparingShare = true
+            Task {
+                shareRequest = await ShareRequest.make(folder: folder, whole: true, source: .banner)
+                preparingShare = false
+            }
+        }
+    }
+
     @ViewBuilder private var content: some View {
+        listContent
+            .safeAreaInset(edge: .top, spacing: 0) { bannerInset }
+            .recapAnimation(.appear, value: model.banner)
+    }
+
+    @ViewBuilder private var listContent: some View {
         let sections = model.sections
         if sections.isEmpty {
             ContentUnavailableView(

@@ -81,6 +81,10 @@
 			OneDrive/HandoffCoordinator.swift,
 			OneDrive/HandoffPlan.swift,
 			OneDrive/HandoffPolicy.swift,
+			OneDrive/HandoffStatus.swift,
+			OneDrive/AttentionBanner.swift,
+			OneDrive/MeetingShareItems.swift,
+			OneDrive/OneDriveOnboardingContent.swift,
 			OneDrive/HandoffQueueStore.swift,
 			OneDrive/StagingFiles.swift,
 			OneDrive/OneDriveFolderModel.swift,
@@ -105,6 +109,7 @@
 			Storage/MeetingMeta.swift,
 			Support/Analytics.swift,
 			"Support/Bundle+Info.swift",
+			UI/Components/AttentionBannerView.swift,
 			UI/Components/DurationText.swift,
 			UI/Components/LanguagePill.swift,
 			UI/Components/RecordButton.swift,
@@ -134,6 +139,7 @@
 			UI/RecordingView.swift,
 			UI/SettingsModel.swift,
 			UI/SettingsView.swift,
+			UI/ShareSheet.swift,
 		);
 		target = 2E21AC6483884D995CD3FCDD /* RecapWidgets */;
 	};
