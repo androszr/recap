@@ -102,8 +102,25 @@ final class PlayerModel {
         didSet { if isBlocked { pause() } }
     }
 
-    init(player: (any AudioPlaying)? = nil) {
+    @ObservationIgnored private let notificationCenter: NotificationCenter
+    @ObservationIgnored nonisolated(unsafe) private var startObserver: (any NSObjectProtocol)?
+
+    init(player: (any AudioPlaying)? = nil, notificationCenter: NotificationCenter = .default) {
+        self.notificationCenter = notificationCenter
         if let player { load(player) }
+        // A start from Siri or the Action button can come while this plays in the background, where the
+        // screen's own `isBlocked` update may not run; pause here, synchronously, before the recorder takes the session.
+        startObserver = notificationCenter.addObserver(forName: .recordingWillStart, object: nil, queue: nil) { [weak self] _ in
+            if Thread.isMainThread {
+                MainActor.assumeIsolated { self?.pause() }
+            } else {
+                Task { @MainActor in self?.pause() }
+            }
+        }
+    }
+
+    deinit {
+        if let startObserver { notificationCenter.removeObserver(startObserver) }
     }
 
     func load(_ player: any AudioPlaying) {
