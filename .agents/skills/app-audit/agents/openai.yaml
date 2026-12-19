@@ -1,0 +1,4 @@
+interface:
+  display_name: "App Audit"
+  short_description: "Standalone audit of everything recap's simulator test suite cannot see — entitlement drift between Debug and Release, un"
+  default_prompt: "Use $app-audit for this task."
