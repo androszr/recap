@@ -67,6 +67,8 @@ spawned on judgment when the diff touches its domain through other files.
 
 **Design system and screen checks (2026-12-19, route step 07):** `ios/Recap/UI/Design/` holds tokens, type, colour (red only for recording), glass, motion (Reduce Motion aware) and haptics; `ios/Recap/UI/Components/` holds `RecordButton`, `Waveform` (+ pure `WaveformModel`), `DurationText`, `LanguagePill`, `StatusChip`. Screens are checked by `ios/RecapTests/Support/ScreenCheck.swift`, an in-house `ImageRenderer` harness (not swift-snapshot-testing) described in `docs/screen-checks.md`. A Debug gallery (`Debug/DesignGalleryView.swift`) is linked from the Diagnostics screen.
 
+**OneDrive folder (2026-12-19, route step 11):** the person picks `bob-meetings` once through `UIDocumentPickerViewController` (`FolderPicker`); `FolderBookmark` keeps a security-scoped bookmark and a small `{display_name, saved_at}` file in Application Support (`FileBookmarkStore`, never UserDefaults), resolves it at launch and on every foreground, re-saves a stale one and marks an unreachable one lost (the bookmark is kept so a returning OneDrive app recovers). `HandoffPolicy` holds the two constants the device spike sets (`mainRoute`, `reportsUploadStatus`). No sign-in: the work tenant allows no app registration. `OneDriveFolderModel` is the only sender of the three `onedrive_folder_*` events.
+
 **Record flow:** `RecordFlowView` (overlay, one namespace) → `RecordEntryView` / `RecordingView`; display logic in `RecordingScreenModel` (route step 08).
 
 **Debug-only diagnostics:** `ios/Recap/Debug/`, results in `docs/device-spike.md`, checked by `scripts/check-device-spike.py` (2026-12-19, route step 06).
