@@ -10,6 +10,8 @@ struct RecordFlowView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The message the person closed; in memory only, cleared by the next start.
     @State private var dismissed: RecordingScreenModel.Banner?
+    /// Set by the first start after launch, so the rescue message does not come back after every recording.
+    @State private var recordedSinceLaunch = false
 
     private var hint: Binding<LanguageHint> {
         Binding(get: { store.languageHint }, set: { store.setLanguageHint($0) })
@@ -23,6 +25,7 @@ struct RecordFlowView: View {
             error: store.error,
             recoveredCount: recoveredCount,
             lowSpaceStopped: store.stoppedForLowSpace,
+            recordedSinceLaunch: recordedSinceLaunch,
             dismissedBanner: dismissed)
     }
 
@@ -57,7 +60,7 @@ struct RecordFlowView: View {
             }
         }
         .animation(animation, value: current.showsRecordingScreen)
-        .onChange(of: store.state) { _, new in if new == .starting { dismissed = nil } }
+        .onChange(of: store.state) { _, new in if new == .starting { dismissed = nil; recordedSinceLaunch = true } }
         .sensoryFeedback(trigger: RecordingScreenModel.Signal(state: store.state, error: store.error)) { old, new in
             RecordingScreenModel.cue(from: old, to: new)?.feedback
         }

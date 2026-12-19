@@ -70,6 +70,15 @@ struct RecordingScreenModelTests {
         #expect(Model.Banner.recovered.text == "We rescued a recording that was cut off.")
     }
 
+    /// The rescue happened at launch; once a recording has started it is old news and must not return
+    /// after that recording stops, even though the launch count is unchanged and the dismissal was cleared.
+    @Test func recoveredMessageIsGoneOnceARecordingHasStarted() {
+        let after = Model(state: .idle, elapsed: 0, languageHint: .pl, error: nil, recoveredCount: 1, recordedSinceLaunch: true)
+        #expect(after.banner == nil)
+        let lowSpace = Model(state: .idle, elapsed: 0, languageHint: .pl, error: nil, recoveredCount: 1, lowSpaceStopped: true, recordedSinceLaunch: true)
+        #expect(lowSpace.banner == .lowSpaceStopped)
+    }
+
     @Test func noSpaceMessageNamesTheAmount() {
         let banner = model(.idle, error: .noSpace).banner
         #expect(banner == .noSpace)
