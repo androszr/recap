@@ -69,6 +69,7 @@ final class FakeLiveActivity: LiveActivityControlling {
     private(set) var started: [RecordingActivityAttributes.ContentState] = []
     private(set) var updates: [RecordingActivityAttributes.ContentState] = []
     private(set) var endCount = 0
+    private(set) var orphanSweeps = 0
 
     func start(meetingID: String, state: RecordingActivityAttributes.ContentState) throws {
         if failOnStart { throw LiveActivityError.unavailable }
@@ -77,6 +78,7 @@ final class FakeLiveActivity: LiveActivityControlling {
 
     func update(_ state: RecordingActivityAttributes.ContentState) async { updates.append(state) }
     func end() async { endCount += 1 }
+    func endOrphans(except meetingID: String?) async { orphanSweeps += 1 }
 }
 
 final class EventLog {
