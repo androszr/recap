@@ -112,15 +112,15 @@ struct HandoffScreenTests {
 
     @Test func noFolderBannerNeedsAWaitingMeeting() {
         let a = meeting("2026-12-19T09:00:01Z")
-        let withMeeting = MeetingListModel(store: OneStore([a]), handoff: FakeHandoff(), folderChosen: { false })
+        let withMeeting = MeetingListModel(store: OneStore([a]), handoff: FakeHandoff(), folderChosen: { false }, route: .folder)
         #expect(withMeeting.banner == .noFolder)
-        let empty = MeetingListModel(store: OneStore([]), handoff: FakeHandoff(), folderChosen: { false })
+        let empty = MeetingListModel(store: OneStore([]), handoff: FakeHandoff(), folderChosen: { false }, route: .folder)
         #expect(empty.banner == nil)
     }
 
     @Test func aLostFolderWithWaitingMeetingsAsksToChooseAgain() {
         let a = meeting("2026-12-19T09:00:01Z")
-        let model = MeetingListModel(store: OneStore([a]), handoff: FakeHandoff(), folderChosen: { true }, folderLost: { true })
+        let model = MeetingListModel(store: OneStore([a]), handoff: FakeHandoff(), folderChosen: { true }, folderLost: { true }, route: .folder)
         #expect(model.banner == .folderLost)
         #expect(model.banner?.actions == [.chooseFolder])
     }
@@ -129,7 +129,7 @@ struct HandoffScreenTests {
         let a = meeting("2026-12-19T09:00:01Z")
         let fake = FakeHandoff()
         fake.entries = [entry(a, copied: false, error: .quota)]
-        let model = MeetingListModel(store: OneStore([a]), handoff: fake, folderChosen: { true })
+        let model = MeetingListModel(store: OneStore([a]), handoff: fake, folderChosen: { true }, route: .folder)
         #expect(model.banner == .quota)
         model.dismissBanner()
         #expect(model.banner == nil)
