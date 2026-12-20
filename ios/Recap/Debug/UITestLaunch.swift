@@ -117,6 +117,7 @@ struct UITestFixtureRoot: View {
     var body: some View {
         screen
             .preferredColorScheme(launch.colorScheme)
+            .tint(RecapColor.accent)
     }
 
     private func model(_ state: RecordingStore.State) -> RecordingScreenModel {

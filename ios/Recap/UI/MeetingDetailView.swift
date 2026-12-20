@@ -9,6 +9,8 @@ struct MeetingDetailView: View {
     let namespace: Namespace.ID
 
     @State private var player = PlayerModel()
+    @ScaledMetric(relativeTo: .largeTitle) private var scaledDiameter: CGFloat = Metric.recordButtonDiameter
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var confirmingDelete = false
     @State private var deleteTrigger = 0
     @State private var retryTrigger = 0
@@ -47,7 +49,8 @@ struct MeetingDetailView: View {
             SolidCard { MeetingPlayerView(player: player) }
                 .padding(.horizontal, Space.l)
                 .padding(.top, Space.m)
-                .padding(.bottom, MeetingListView.recordEntryClearance)
+                .padding(.bottom, RecordDockMetrics.listClearance(
+                    diameter: RecordButton.diameter(scaled: scaledDiameter), stacked: typeSize.isAccessibilitySize))
                 .frame(maxWidth: .infinity)
                 .background(RecapColor.groupedSurface)
         }
@@ -201,8 +204,7 @@ struct MeetingDetailContent: View {
                         .font(.recapHeadline)
                         .frame(maxWidth: .infinity, minHeight: Metric.minTapTarget)
                 }
-                .buttonStyle(.glassProminent)
-                .tint(RecapColor.accent)
+                .recapGlassButton(prominent: true)
                 .accessibilityLabel("Send to OneDrive")
                 Menu {
                     Button { onSend(false) } label: { Label("Send audio only", systemImage: "waveform") }
