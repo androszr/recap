@@ -182,10 +182,26 @@ struct MeetingListView: View {
     @ViewBuilder private var listContent: some View {
         let sections = model.sections
         if sections.isEmpty {
-            ContentUnavailableView(
-                "No meetings yet",
-                systemImage: "waveform",
-                description: Text("Press the red button when the meeting starts. Your recordings collect here, newest first."))
+            // Our own text styles rather than ContentUnavailableView, whose text the accessibility audit
+            // reports as not following Dynamic Type.
+            VStack(spacing: Space.m) {
+                Image(systemName: "waveform")
+                    .font(.largeTitle)
+                    .foregroundStyle(RecapColor.textSecondary)
+                    .accessibilityHidden(true)
+                Text("No meetings yet")
+                    .font(.recapTitle)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text("Press the red button when the meeting starts. Your recordings collect here, newest first.")
+                    .font(.recapBody)
+                    .foregroundStyle(RecapColor.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(Space.xl)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             List {
                 ForEach(sections) { section in
