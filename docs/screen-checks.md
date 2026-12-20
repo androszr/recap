@@ -23,6 +23,9 @@ at the default size and at accessibility5 (width 393, the iPhone 16):
 - at least 0.5 % of the pixels are visible (not blank);
 - the rendered width never exceeds the proposed width (no horizontal overflow);
 - the height stays under `maxHeight` when given;
+- a meeting row (`MeetingRowLayoutTests`) is never taller than its parts stacked one per line, at the real 294 pt
+  list-row width (a 402 pt iPhone 17 inset-grouped row with its chevron): a squeezed chip or a time broken mid-number
+  is taller than the same piece rendered alone;
 - the light and dark renders differ.
 
 Each PNG is attached to the test result (`.xcresult`) for a human to look at. `ScreenCheckTests` proves the
@@ -31,7 +34,9 @@ harness catches a blank view, an overflow, an over-tall view and identical light
 ## What it cannot see
 
 Whether glass, motion and haptics feel right, subtle spacing and colour, and platform-backed chrome
-(`Menu`, `List`) that `ImageRenderer` may skip.
+(`Menu`, `List`) that `ImageRenderer` may skip. The real `List` geometry and the floating record dock are covered
+by `RecapUITests/ListLayoutTests` instead (no stretched row; the last row ends above the record button at the
+default size and at accessibility5).
 
 The recording screen is drawn on its dark green stage with a dark colour scheme in the app (`RecordingView`), but
 its check renders `RecordingContent` on the system surface in light and dark, because the harness requires the two

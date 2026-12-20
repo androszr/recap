@@ -74,6 +74,7 @@ struct StatusChip: View {
     var body: some View {
         let policy = MotionPolicy(reduceMotion: reduceMotion)
         Label(kind.title, systemImage: kind.symbol)
+            .labelStyle(.titleAndIcon)
             .font(.recapChip)
             .foregroundStyle(kind.textColor)
             .symbolEffect(.pulse, isActive: kind == .recording && policy.allowsSymbolBounce)
