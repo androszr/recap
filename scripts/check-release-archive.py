@@ -7,6 +7,10 @@ the BUILT app, not the source that was meant to make it.
 
     python3 scripts/check-release-archive.py Recap.xcarchive --build-number 42
 
+    --allow-missing-analytics-key   tolerate an empty or absent PostHogProjectKey
+        (the local archive check on a Mac with no Local.xcconfig); an unexpanded,
+        spaced or non-phc_ value is still refused. CI never passes it.
+
 Prints `release archive OK: <version> (<build>)` and exits 0, or one line per
 problem and exit 1.
 """
@@ -40,6 +44,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('archive')
     parser.add_argument('--build-number', required=True)
+    parser.add_argument('--allow-missing-analytics-key', action='store_true')
     args = parser.parse_args(argv)
 
     problems = []
@@ -102,6 +107,17 @@ def main(argv=None):
         problems.append('NSSupportsLiveActivities is not true')
     if info.get('ITSAppUsesNonExemptEncryption') is not False:
         problems.append('ITSAppUsesNonExemptEncryption is not false in the built app')
+    # Never format the key's value into a message: it is read, not shown.
+    analytics_key = info.get('PostHogProjectKey')
+    if not isinstance(analytics_key, str) or analytics_key == '':
+        if not args.allow_missing_analytics_key:
+            problems.append('app PostHogProjectKey is empty or missing (analytics would be off in this build)')
+    elif '$(' in analytics_key:
+        problems.append('app PostHogProjectKey is an unexpanded build setting')
+    elif any(ch.isspace() for ch in analytics_key):
+        problems.append('app PostHogProjectKey contains whitespace')
+    elif not analytics_key.startswith('phc_'):
+        problems.append('app PostHogProjectKey is not a PostHog project key (expected phc_…)')
     for label, plist in (('app', info), ('widgets', appex_info)):
         if plist is not None and 'NSAppTransportSecurity' in plist:
             problems.append(f'{label} Info.plist carries NSAppTransportSecurity (no ATS exception ships)')
