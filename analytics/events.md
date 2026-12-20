@@ -2,7 +2,7 @@
 
 - **App id:** `recap`
 - **Wrapper:** `ios/Recap/Support/Analytics.swift` (the only file that imports PostHog)
-- **Key source:** `PostHogProjectKey` Info key, from `POSTHOG_PROJECT_KEY` in the git-ignored `ios/Config/Local.xcconfig`
+- **Key source:** `PostHogProjectKey` Info key, from `POSTHOG_PROJECT_KEY` in the git-ignored `ios/Config/Local.xcconfig` on the Mac; TestFlight builds get it from the `POSTHOG_PROJECT_KEY` GitHub secret
 - **Platform:** `ios`
 - **Super-properties on every event:** `app`, `app_version`, `platform`, `build` (`debug` | `release`). No personal data, no titles or file names; string values over 64 characters are dropped.
 
@@ -13,7 +13,7 @@
 | `onboarding_completed` | Onboarding finishes | `mic_granted` (bool), `folder_chosen` (bool: a OneDrive folder is saved and not lost) | Do people grant the microphone? | live |
 | `recording_started` | A recording begins | `source` (`app_button` \| `control` \| `shortcut` \| `widget` \| `deep_link` \| `live_activity`; `deep_link` no longer sent since 2026-12-20, a link never starts a recording), `language_hint` (`pl` \| `en` \| `mixed`), `locked` (bool), `folder_chosen` (bool: a OneDrive folder is saved and not lost) | Do people start meetings from outside the app more than from the app? | live |
 | `record_link_opened` | A `bobrecap://record` link opens the app (it never starts a recording) | none | Does anything still open the bare record link? | live |
-| `recording_stopped` | A recording ends | `duration_s` (int), `gap_count` (int), `size_mb` (int), `reason` (`user` \| `low_space` \| `live_activity` \| `intent`) | Do long recordings finish cleanly? | live |
+| `recording_stopped` | A recording ends | `duration_s` (int), `gap_count` (int), `size_mb` (int), `reason` (`user` \| `low_space` \| `live_activity` \| `intent` \| `control`) | Do long recordings finish cleanly? | live |
 | `recording_failed` | A recording cannot start or continue | `reason` (`permission_denied` \| `session_activation` \| `no_space` \| `engine_error`), `source` | How often does recording fail, and why? | live |
 | `recording_recovered` | A crashed recording is recovered on launch | `duration_s` (int) | How often does crash recovery save a meeting? | live |
 | `recording_interrupted` | A gap in a recording closes (a call, Siri, an alarm or a lost headset) | `reason` (`interruption` \| `route_change`), `resumed` (`auto` \| `user` \| `live_activity` \| `stopped`), `gap_s` (int) | How often do calls interrupt a meeting, and is one automatic resume enough? | live |

@@ -16,6 +16,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fi
 SCRIPT = os.path.join(REPO_ROOT, 'scripts', 'check-release-archive.py')
 
 APP_ID = 'com.example.recap'
+FAKE_KEY = 'phc_fakeKeyForTests123'
 
 
 def write_plist(path: str, data: dict) -> None:
@@ -37,6 +38,7 @@ def app_info() -> dict:
         'NSSupportsLiveActivities': True,
         'ITSAppUsesNonExemptEncryption': False,
         'CFBundleIcons': {'CFBundlePrimaryIcon': {'CFBundleIconName': 'AppIcon'}},
+        'PostHogProjectKey': FAKE_KEY,
     }
 
 
@@ -67,9 +69,9 @@ def build_archive(root: str, app=None, appex='default', binary=b'plain binary', 
     return archive
 
 
-def run(archive: str, build: str = '9999') -> subprocess.CompletedProcess:
+def run(archive: str, build: str = '9999', extra=()) -> subprocess.CompletedProcess:
     return subprocess.run(
-        [sys.executable, SCRIPT, archive, '--build-number', build],
+        [sys.executable, SCRIPT, archive, '--build-number', build, *extra],
         capture_output=True, text=True,
     )
 
@@ -125,6 +127,50 @@ class CheckReleaseArchiveTests(unittest.TestCase):
         app = app_info()
         del app['ITSAppUsesNonExemptEncryption']
         self.assert_fails(run(build_archive(self.tmp, app=app)), 'ITSAppUsesNonExemptEncryption')
+
+    def app_with_key(self, key):
+        app = app_info()
+        if key is None:
+            del app['PostHogProjectKey']
+        else:
+            app['PostHogProjectKey'] = key
+        return app
+
+    def test_empty_analytics_key(self):
+        self.assert_fails(run(build_archive(self.tmp, app=self.app_with_key(''))), 'PostHogProjectKey')
+
+    def test_missing_analytics_key(self):
+        self.assert_fails(run(build_archive(self.tmp, app=self.app_with_key(None))), 'PostHogProjectKey')
+
+    def test_unexpanded_analytics_key(self):
+        self.assert_fails(
+            run(build_archive(self.tmp, app=self.app_with_key('$(POSTHOG_PROJECT_KEY)'))), 'unexpanded')
+
+    def test_personal_api_key_refused(self):
+        result = run(build_archive(self.tmp, app=self.app_with_key('phx_secretLooking123')))
+        self.assert_fails(result, 'phc_')
+        self.assertNotIn('phx_secretLooking123', result.stdout + result.stderr)
+
+    def test_whitespace_in_key(self):
+        self.assert_fails(run(build_archive(self.tmp, app=self.app_with_key('phc_abc \n'))), 'whitespace')
+
+    def test_key_value_never_printed(self):
+        result = run(build_archive(self.tmp))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn(FAKE_KEY, result.stdout + result.stderr)
+
+    def test_allow_missing_tolerates_empty_and_missing(self):
+        flag = ('--allow-missing-analytics-key',)
+        for key in ('', None):
+            with self.subTest(key=key):
+                with tempfile.TemporaryDirectory() as root:
+                    result = run(build_archive(root, app=self.app_with_key(key)), extra=flag)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_allow_missing_still_refuses_unexpanded(self):
+        result = run(build_archive(self.tmp, app=self.app_with_key('$(POSTHOG_PROJECT_KEY)')),
+                     extra=('--allow-missing-analytics-key',))
+        self.assert_fails(result, 'unexpanded')
 
 
 if __name__ == '__main__':

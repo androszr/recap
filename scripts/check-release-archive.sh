@@ -9,6 +9,10 @@
 # git-ignored ./build. Signing is off, so signing faults (App Group
 # provisioning, certificates) are invisible here; the signed export in CI is
 # what sees them.
+#
+# The PostHog key: CI refuses a keyless archive. Here, a Mac without
+# Local.xcconfig has no key, so the check is told to skip that one item
+# (--allow-missing-analytics-key); a Mac that has a key gets the strict check.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -62,4 +66,22 @@ if problems:
     sys.exit(1)
 PY
 
-python3 scripts/check-release-archive.py "$OUT/Recap.xcarchive" --build-number "$BUILD_NUMBER"
+KEY_STATE="$(python3 - "$OUT/settings.json" <<'PY'
+import json
+import sys
+
+state = 'empty'
+for entry in json.load(open(sys.argv[1])):
+    if entry.get('target') == 'Recap' and entry['buildSettings'].get('POSTHOG_PROJECT_KEY', '').strip():
+        state = 'set'
+print(state)
+PY
+)"
+
+EXTRA=()
+if [ "$KEY_STATE" = "empty" ]; then
+  echo "note: POSTHOG_PROJECT_KEY is not set on this Mac — the archive check skips the analytics key (CI requires it)."
+  EXTRA=(--allow-missing-analytics-key)
+fi
+
+python3 scripts/check-release-archive.py "$OUT/Recap.xcarchive" --build-number "$BUILD_NUMBER" ${EXTRA[@]+"${EXTRA[@]}"}
