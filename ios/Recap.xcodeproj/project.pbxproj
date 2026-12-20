@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+	D1A0C0DE00000000000000A3 /* AccessibilityID.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A0C0DE00000000000000A2 /* AccessibilityID.swift */; };
 	2D3A8FAD5A7AABD42ECCBA86 /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = ACF06811C482620BE09A7FC3 /* PostHog */; };
 	56F039BAF9ED94FA1DFBCDF6 /* RecapWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 658BA3B9DF26709BC80DD2E2 /* RecapWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
@@ -20,6 +21,13 @@
 		remoteInfo = RecapWidgets;
 	};
 	03DEA99FE57A28A3F1B8F16B /* PBXContainerItemProxy */ = {
+		isa = PBXContainerItemProxy;
+		containerPortal = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+		proxyType = 1;
+		remoteGlobalIDString = 2555D57D2F8213259AFCAC63;
+		remoteInfo = Recap;
+	};
+	D1A0C0DE00000000000000B4 /* PBXContainerItemProxy */ = {
 		isa = PBXContainerItemProxy;
 		containerPortal = 98F54143AB4E86B28C3AFEE0 /* Project object */;
 		proxyType = 1;
@@ -55,6 +63,8 @@
 	6E1634DD0B78BB0EB35A0CB5 /* Recap-Debug.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Recap-Debug.entitlements; sourceTree = "<group>"; };
 	C3BF399EA54B84FE4C84F1EC /* Recap-Release.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Recap-Release.entitlements; sourceTree = "<group>"; };
 	3F1F23E446366269B41515D1 /* RecapWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RecapWidgets.entitlements; sourceTree = "<group>"; };
+	D1A0C0DE00000000000000A1 /* RecapUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RecapUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+	D1A0C0DE00000000000000A2 /* AccessibilityID.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AccessibilityID.swift; path = Recap/Support/AccessibilityID.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -71,6 +81,7 @@
 			Debug/OneDriveSpike.swift,
 			Debug/SpikePaths.swift,
 			Debug/SpikeUploadStatus.swift,
+			Debug/UITestLaunch.swift,
 			Intents/AppShortcuts.swift,
 			Intents/IntentStartCoordinator.swift,
 			Intents/PauseToggle.swift,
@@ -110,6 +121,14 @@
 			Storage/MeetingMeta.swift,
 			Support/Analytics.swift,
 			"Support/Bundle+Info.swift",
+			Support/AccessibilityID.swift,
+			UI/Accessibility/AccessibilitySnapshot.swift,
+			UI/Accessibility/GlassPolicy.swift,
+			UI/Accessibility/LevelDescription.swift,
+			UI/Accessibility/MeetingRowAccessibility.swift,
+			UI/Accessibility/MotionPolicy.swift,
+			UI/Accessibility/ReflowPolicy.swift,
+			UI/Accessibility/StateAnnouncement.swift,
 			Support/BuildInfo.swift,
 			UI/Components/AttentionBannerView.swift,
 			UI/Components/DurationText.swift,
@@ -166,6 +185,11 @@
 		path = RecapTests;
 		sourceTree = "<group>";
 	};
+	D1A0C0DE00000000000000A4 /* RecapUITests */ = {
+		isa = PBXFileSystemSynchronizedRootGroup;
+		path = RecapUITests;
+		sourceTree = "<group>";
+	};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -185,6 +209,13 @@
 		runOnlyForDeploymentPostprocessing = 0;
 	};
 	37821936054C44DA7C0C8BA1 /* Frameworks */ = {
+		isa = PBXFrameworksBuildPhase;
+		buildActionMask = 2147483647;
+		files = (
+		);
+		runOnlyForDeploymentPostprocessing = 0;
+	};
+	D1A0C0DE00000000000000A5 /* Frameworks */ = {
 		isa = PBXFrameworksBuildPhase;
 		buildActionMask = 2147483647;
 		files = (
@@ -216,6 +247,8 @@
 			12E12C3DAE41FD37573BA473 /* Recap */,
 			3F7720E7059CA9B6D21A6DAC /* RecapWidgets */,
 			72A2F93D2EAC19A162AA3B1D /* RecapTests */,
+			D1A0C0DE00000000000000A4 /* RecapUITests */,
+			D1A0C0DE00000000000000A2 /* AccessibilityID.swift */,
 			6D74F272EFE4068804B9CE9D /* Config */,
 			562BBC5254DB67DF903BFCE1 /* Products */,
 		);
@@ -227,6 +260,7 @@
 			6B22539EE49E5859C0CD2A13 /* Recap.app */,
 			658BA3B9DF26709BC80DD2E2 /* RecapWidgets.appex */,
 			A87CB9B464A3B91F0DC179DB /* RecapTests.xctest */,
+			D1A0C0DE00000000000000A1 /* RecapUITests.xctest */,
 		);
 		name = Products;
 		sourceTree = "<group>";
@@ -301,6 +335,27 @@
 		productReference = A87CB9B464A3B91F0DC179DB /* RecapTests.xctest */;
 		productType = "com.apple.product-type.bundle.unit-test";
 	};
+	D1A0C0DE00000000000000B1 /* RecapUITests */ = {
+		isa = PBXNativeTarget;
+		buildConfigurationList = D1A0C0DE00000000000000B2 /* Build configuration list for PBXNativeTarget "RecapUITests" */;
+		buildPhases = (
+			D1A0C0DE00000000000000A7 /* Sources */,
+			D1A0C0DE00000000000000A5 /* Frameworks */,
+			D1A0C0DE00000000000000A6 /* Resources */,
+		);
+		buildRules = (
+		);
+		dependencies = (
+			D1A0C0DE00000000000000B3 /* PBXTargetDependency */,
+		);
+		fileSystemSynchronizedGroups = (
+			D1A0C0DE00000000000000A4 /* RecapUITests */,
+		);
+		name = RecapUITests;
+		productName = RecapUITests;
+		productReference = D1A0C0DE00000000000000A1 /* RecapUITests.xctest */;
+		productType = "com.apple.product-type.bundle.ui-testing";
+	};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -318,6 +373,10 @@
 					CreatedOnToolsVersion = 27.3;
 				};
 				22961B4B369C87D23D708B8F = {
+					CreatedOnToolsVersion = 27.3;
+					TestTargetID = 2555D57D2F8213259AFCAC63;
+				};
+				D1A0C0DE00000000000000B1 = {
 					CreatedOnToolsVersion = 27.3;
 					TestTargetID = 2555D57D2F8213259AFCAC63;
 				};
@@ -343,6 +402,7 @@
 			2555D57D2F8213259AFCAC63 /* Recap */,
 			2E21AC6483884D995CD3FCDD /* RecapWidgets */,
 			22961B4B369C87D23D708B8F /* RecapTests */,
+			D1A0C0DE00000000000000B1 /* RecapUITests */,
 		);
 	};
 /* End PBXProject section */
@@ -363,6 +423,13 @@
 		runOnlyForDeploymentPostprocessing = 0;
 	};
 	6D4841EACB09A94C46C85760 /* Resources */ = {
+		isa = PBXResourcesBuildPhase;
+		buildActionMask = 2147483647;
+		files = (
+		);
+		runOnlyForDeploymentPostprocessing = 0;
+	};
+	D1A0C0DE00000000000000A6 /* Resources */ = {
 		isa = PBXResourcesBuildPhase;
 		buildActionMask = 2147483647;
 		files = (
@@ -393,6 +460,14 @@
 		);
 		runOnlyForDeploymentPostprocessing = 0;
 	};
+	D1A0C0DE00000000000000A7 /* Sources */ = {
+		isa = PBXSourcesBuildPhase;
+		buildActionMask = 2147483647;
+		files = (
+			D1A0C0DE00000000000000A3 /* AccessibilityID.swift in Sources */,
+		);
+		runOnlyForDeploymentPostprocessing = 0;
+	};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -405,6 +480,11 @@
 		isa = PBXTargetDependency;
 		target = 2555D57D2F8213259AFCAC63 /* Recap */;
 		targetProxy = 03DEA99FE57A28A3F1B8F16B /* PBXContainerItemProxy */;
+	};
+	D1A0C0DE00000000000000B3 /* PBXTargetDependency */ = {
+		isa = PBXTargetDependency;
+		target = 2555D57D2F8213259AFCAC63 /* Recap */;
+		targetProxy = D1A0C0DE00000000000000B4 /* PBXContainerItemProxy */;
 	};
 /* End PBXTargetDependency section */
 
@@ -514,6 +594,28 @@
 		};
 		name = Release;
 	};
+	D1A0C0DE00000000000000C1 /* Debug */ = {
+		isa = XCBuildConfiguration;
+		buildSettings = {
+			LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+			PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).uitests";
+			SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			TEST_TARGET_NAME = Recap;
+		};
+		name = Debug;
+	};
+	D1A0C0DE00000000000000C2 /* Release */ = {
+		isa = XCBuildConfiguration;
+		buildSettings = {
+			LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+			PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).uitests";
+			SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			TEST_TARGET_NAME = Recap;
+		};
+		name = Release;
+	};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -549,6 +651,15 @@
 		buildConfigurations = (
 			2E32D279A27B1DBD5797B1B1 /* Debug */,
 			A2CC3BE66B6AEF7F0A9DA432 /* Release */,
+		);
+		defaultConfigurationIsVisible = 0;
+		defaultConfigurationName = Release;
+	};
+	D1A0C0DE00000000000000B2 /* Build configuration list for PBXNativeTarget "RecapUITests" */ = {
+		isa = XCConfigurationList;
+		buildConfigurations = (
+			D1A0C0DE00000000000000C1 /* Debug */,
+			D1A0C0DE00000000000000C2 /* Release */,
 		);
 		defaultConfigurationIsVisible = 0;
 		defaultConfigurationName = Release;

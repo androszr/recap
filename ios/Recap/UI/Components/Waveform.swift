@@ -36,13 +36,14 @@ struct Waveform: View {
         }
         .frame(height: 72)
         .frame(maxWidth: .infinity)
-        .animation(Motion.animation(for: .scroll, reduceMotion: reduceMotion), value: samples)
+        .animation(MotionPolicy(reduceMotion: reduceMotion).allowsWaveformAnimation
+                   ? Motion.animation(for: .scroll, reduceMotion: false) : nil, value: samples)
         .onChange(of: level) { _, newValue in
             if isLive { model.append(newValue) }
         }
         .accessibilityElement()
-        .accessibilityLabel("Live audio level")
-        .accessibilityValue(model.loudness.spoken)
+        .accessibilityLabel("Sound level")
+        .accessibilityValue(LevelDescription(level: model.latest).spoken)
     }
 }
 
