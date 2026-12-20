@@ -6,7 +6,7 @@ enum HandoffPolicy {
 
     /// `.folder` while the spike rows "Picker shows OneDrive…", "Picker reaches OneDrive ▸ bob-meetings" and
     /// "50 MB write…" pass; `.shareSheet` when the company's phone rules hide OneDrive from the picker.
-    static let mainRoute: Route = .folder
+    static let mainRoute: Route = .shareSheet
 
     /// The spike row "Provider reports upload status": whether the OneDrive app tells us a file went up.
     static let reportsUploadStatus = false

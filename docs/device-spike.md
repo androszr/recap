@@ -23,8 +23,8 @@ default stays in the code. `python3 scripts/check-device-spike.py` keeps this pa
 |---|---|---|
 | Locked start (AudioRecordingIntent from Control Center, phone locked) | PENDING | `LaunchPolicy.lockedStart`: `PASS` makes it `.background`, otherwise `.openApp` (default) |
 | Audio quality (AAC mono 48 kHz, 64 vs 96 kbps; pick) | PENDING | `AudioFormat.current` bit rate: `64 kbps` or `96 kbps` (default 64 000) |
-| Picker shows OneDrive (work account, OneDrive app signed in) | PENDING | `HandoffPolicy.mainRoute`: any `FAIL` in rows 3 to 6 gives `.shareSheet`, else `.folder` (default) |
-| Picker reaches OneDrive ▸ bob-meetings | PENDING | `HandoffPolicy.mainRoute`, as the row above |
+| Picker shows OneDrive (work account, OneDrive app signed in) | FAIL | `HandoffPolicy.mainRoute`: any `FAIL` in rows 3 to 6 gives `.shareSheet`, else `.folder` (default) |
+| Picker reaches OneDrive ▸ bob-meetings | FAIL | `HandoffPolicy.mainRoute`, as the row above |
 | Bookmark survives relaunch and reboot | PENDING | `HandoffPolicy.mainRoute`, as above |
 | 50 MB write after locked recording stops | PENDING | `HandoffPolicy.mainRoute`, as above |
 | Minutes until the folder is on the Mac | PENDING | No constant; informs `docs/mac-onedrive-contract.md` (step 12) and the "waiting over an hour" banner (step 13) |
