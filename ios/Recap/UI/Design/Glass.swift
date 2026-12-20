@@ -11,7 +11,7 @@ extension View {
     @ViewBuilder
     func recapGlassButton(prominent: Bool = false) -> some View {
         if prominent {
-            buttonStyle(.glassProminent)
+            buttonStyle(.glassProminent).tint(RecapColor.accent)
         } else {
             buttonStyle(.glass)
         }
@@ -38,9 +38,22 @@ struct RecordDock<Content: View>: View {
         layout { content }
             .padding(.leading, stacked ? Space.l : Space.m)
             .padding(.trailing, stacked ? Space.l : Space.s)
-            .padding(.vertical, stacked ? Space.l : Space.s)
+            .padding(.vertical, RecordDockMetrics.verticalPadding(stacked: stacked))
             .modifier(DockShape(stacked: stacked))
             .modifier(DockMorph(enabled: morphs, namespace: namespace))
+    }
+}
+
+/// The dock's vertical padding and the room a screen leaves under its last row for the floating dock.
+enum RecordDockMetrics {
+    static func verticalPadding(stacked: Bool) -> CGFloat { stacked ? Space.l : Space.s }
+
+    /// What the list needed before the clearance followed the record button's size.
+    static let minimumListClearance: CGFloat = 132
+
+    /// The record button, the dock's padding above and below it, the dock's own bottom padding and a gap.
+    static func listClearance(diameter: CGFloat, stacked: Bool) -> CGFloat {
+        max(minimumListClearance, diameter + 2 * verticalPadding(stacked: stacked) + Space.l + Space.m)
     }
 }
 
