@@ -9,7 +9,9 @@ by hand: **a push to `main` that touches `ios/**` is the release**
 Before you start, on this Mac the release checks already pass without Apple
 at all: `python3 scripts/check-release-config.py` (source) and
 `bash scripts/check-release-archive.sh` (an unsigned archive, read back). Those
-are the things a machine can see; signing and the install are yours.
+are the things a machine can see; signing and the install are yours. The
+archive check skips the analytics key when none is set on this Mac (CI never
+skips it).
 
 ## 0. Confirm the app's permanent name
 
@@ -55,7 +57,7 @@ from the app, not from the record).
 Users and Access → Integrations → App Store Connect API → Team Keys → +, role
 **App Manager**. Download the `.p8` once. Note the Key ID and the Issuer ID.
 
-## 5. Store the six GitHub secrets
+## 5. Store the seven GitHub secrets
 
 Repo → Settings → Secrets and variables → Actions:
 
@@ -67,6 +69,7 @@ Repo → Settings → Secrets and variables → Actions:
 | `APPLE_TEAM_ID` | the 10-character team id (developer.apple.com → Account → Membership details) |
 | `IOS_DIST_P12` | base64 of one `.p12` holding the Apple Development and Apple Distribution certificates |
 | `IOS_DIST_P12_PASSWORD` | that file's password |
+| `POSTHOG_PROJECT_KEY` | the public, write-only project key (PostHog → Project settings → Project API key, starts with `phc_`) |
 
 Certificate recipe: Xcode → Settings → Accounts → Manage Certificates → + →
 Apple Distribution (Apple Development is there already). Keychain Access →
@@ -74,6 +77,9 @@ login → My Certificates → ⌘-click both "Apple Development: …" and "Apple
 Distribution: …" → right-click → Export 2 items… as one `.p12` with a
 password. Then `base64 -i signing.p12 | gh secret set IOS_DIST_P12` and
 `gh secret set IOS_DIST_P12_PASSWORD`. Delete the `.p12` afterwards.
+
+The analytics key: `gh secret set POSTHOG_PROJECT_KEY` (paste the key when
+asked).
 
 ## 6. Why `ExportOptions.plist` has no team id
 
@@ -85,10 +91,14 @@ build from your own cable, put `DEVELOPMENT_TEAM = <id>` in the git-ignored
 
 ## 7. Set the analytics key
 
-Set `POSTHOG_PROJECT_KEY` (the public, write-only project key) in
-`ios/Config/Base.xcconfig` or your `Local.xcconfig`. With it empty the build
-sends no counts, and you cannot tell from the numbers that the TestFlight build
-is the one in use (`app_opened` carries `build_number`).
+TestFlight builds take `POSTHOG_PROJECT_KEY` from the GitHub secret of that
+name (section 5); the Archive step passes it as a build setting and the run
+stops with a plain error if it is missing or does not start with `phc_`. The
+archive read-back then refuses an app whose key is empty, unexpanded or not a
+project key. A build from your own cable reads it from the git-ignored
+`ios/Config/Local.xcconfig`; `Base.xcconfig` keeps the empty default. Never use
+a `phx_` personal API key: that one is a secret. With the key empty the build
+sends no counts (`app_opened` carries `build_number` and `build`).
 
 ## 8. Add yourself as a tester
 
