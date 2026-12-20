@@ -1,7 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// The home record area: the hero record button bottom-centre with the language pill beside it, on glass.
+/// The home record area: the hero record button bottom-centre, on glass.
+/// The meeting language is chosen in Settings, not here.
 /// Layout only: every decision comes from `RecordingScreenModel`.
 struct RecordEntryView: View {
     let model: RecordingScreenModel
@@ -19,7 +20,6 @@ struct RecordEntryView: View {
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
             RecordDock(namespace: namespace, morphs: matchesGeometry) {
-                LanguagePill(selection: $languageHint, glass: false)
                 RecordButton(mode: .idle, glass: false, action: onRecord)
                     .recordMatched(in: namespace, enabled: matchesGeometry)
                     .disabled(model.state == .starting)

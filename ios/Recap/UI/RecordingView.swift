@@ -41,7 +41,7 @@ struct RecordingView: View {
 }
 
 /// Everything the recording screen shows, with no scroll view or timeline so a screen check can render it:
-/// the status and timer, the live waveform, the consent line, and the dock (language, Pause or Resume, Stop).
+/// the status and timer, the live waveform, the consent line, and the dock (Pause or Resume, Stop).
 /// Layout only: every decision comes from `RecordingScreenModel`.
 struct RecordingContent: View {
     let current: RecordingScreenModel
@@ -131,12 +131,9 @@ struct RecordingContent: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The same dock as the entry, changed shape: language, then Pause or Resume, then Stop.
+    /// The same dock as the entry, changed shape: Pause or Resume, then Stop.
     fileprivate var dock: some View {
         RecordDock(namespace: namespace, morphs: matchesGeometry) {
-            LanguagePill(selection: $languageHint, glass: false)
-                .disabled(!current.pillEnabled)
-                .accessibilitySortPriority(3)
             primary(current)
                 .accessibilitySortPriority(2)
             stopButton
