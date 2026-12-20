@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 import Observation
+import os
 import UIKit
 
 protocol AudioSessionControlling: AnyObject {
@@ -427,10 +428,13 @@ final class RecordingStore {
 
     // MARK: Interruptions
 
+    nonisolated private static let log = Logger(subsystem: "recap", category: "audio-route")
+
     private func subscribe() {
         unsubscribe()
         for name in [AVAudioSession.interruptionNotification, AVAudioSession.routeChangeNotification, .AVAudioEngineConfigurationChange] {
             let token = notificationCenter.addObserver(forName: name, object: nil, queue: nil) { [weak self] note in
+                Self.log.notice("notification \(note.name.rawValue, privacy: .public)")
                 guard let event = InterruptionEvent(notification: note) else { return }
                 // Notifications arrive on whatever thread the system chose; the store only moves on the main actor.
                 if Thread.isMainThread {
@@ -497,13 +501,21 @@ final class RecordingStore {
         guard state == .recording || state == .paused || state == .interrupted else { return }
         let before = state
         let now = clock.now()
+        let openGapBefore = policy.openGap?.reason
         let decision = apply(event, at: now)
+        if decision.state.openGap != nil, openGapBefore == nil {
+            Self.log.notice("gap opened \(String(describing: decision.state.openGap?.reason), privacy: .public)")
+        }
+        if event == .began, let reason = openGapBefore {
+            Self.log.notice("began while interrupted, open gap \(String(describing: reason), privacy: .public)")
+        }
         if state != before {
             // Never ended here: the card stays up for the whole interruption.
             await liveActivity.update(activityState(isPaused: state == .interrupted, interrupted: state == .interrupted, at: now))
         }
         guard decision.action == .resumeSession else { return }
         let restarted = restartCapture()
+        Self.log.notice("restart \(String(describing: event), privacy: .public) \(restarted ? "ok" : "failed", privacy: .public)")
         if event == .routeLost {
             if !restarted { await handle(.resumeFailed) }
         } else {
