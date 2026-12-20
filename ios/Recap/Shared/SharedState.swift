@@ -18,6 +18,18 @@ nonisolated struct SharedState: @unchecked Sendable {
         self.defaults = (group.isEmpty ? nil : UserDefaults(suiteName: group)) ?? .standard
     }
 
+    /// Longest a flag can honestly be true: a Live Activity lives at most 8 h active plus 4 h on the
+    /// Lock Screen, and "no Live Activity, no recording". An older flag is a leftover from a killed process.
+    static let staleAfter: TimeInterval = 12 * 60 * 60
+
+    /// What the Control Center toggle reads: a recording is running (recording, paused or waiting
+    /// after a call), the flag is not older than `staleAfter`, and a small clock step back is tolerated.
+    func isRecording(now: Date) -> Bool {
+        guard active, let startedAt else { return false }
+        let age = now.timeIntervalSince(startedAt)
+        return age >= -300 && age < Self.staleAfter
+    }
+
     var active: Bool {
         get { (defaults.object(forKey: Self.activeKey) as? Bool) ?? false }
         nonmutating set { defaults.set(newValue, forKey: Self.activeKey) }
