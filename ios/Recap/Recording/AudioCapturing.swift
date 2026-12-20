@@ -1,4 +1,5 @@
 import AVFoundation
+import os
 
 /// The microphone seam. Buffers arrive on the main actor, already 48 kHz mono Float32.
 protocol AudioCapturing: AnyObject {
@@ -18,6 +19,8 @@ nonisolated private struct SendableConverter: @unchecked Sendable {
 final class EngineAudioCapture: AudioCapturing {
     enum CaptureError: Error { case noConverter }
 
+    nonisolated private static let log = Logger(subsystem: "recap", category: "audio-route")
+
     private let engine = AVAudioEngine()
     private var isRunning = false
 
@@ -33,6 +36,7 @@ final class EngineAudioCapture: AudioCapturing {
         // The phone-call filter changes the sound of a room; never use it.
         try input.setVoiceProcessingEnabled(false)
         let inputFormat = input.outputFormat(forBus: 0)
+        Self.log.notice("start input rate \(Int(inputFormat.sampleRate), privacy: .public) channels \(Int(inputFormat.channelCount), privacy: .public)")
         guard let converter = AVAudioConverter(from: inputFormat, to: AudioFormat.current.processingFormat) else {
             throw CaptureError.noConverter
         }
