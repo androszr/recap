@@ -15,6 +15,7 @@ enum AppRouter {
     }
 
     /// `<scheme>://record` and `<scheme>://meeting/<uuid>` only. Everything else is ignored.
+    /// `record` opens the app; it never starts a recording.
     nonisolated static func route(_ url: URL, scheme: String) -> AppRoute {
         guard let urlScheme = url.scheme, urlScheme.caseInsensitiveCompare(scheme) == .orderedSame,
               !scheme.isEmpty,
@@ -26,9 +27,7 @@ enum AppRouter {
         let path = components.path
         switch host {
         case "record":
-            // Only the one `from=` item the app's own links carry; any other query is ignored.
-            let items = components.queryItems ?? []
-            guard path.isEmpty, items.isEmpty || (items.count == 1 && items[0].name == "from") else { return .ignored }
+            guard path.isEmpty, components.query == nil else { return .ignored }
             return .record
         case "meeting":
             guard components.query == nil else { return .ignored }
@@ -38,16 +37,6 @@ enum AppRouter {
             return .meeting(id)
         default:
             return .ignored
-        }
-    }
-
-    /// Where a record link came from: `?from=widget` and `?from=live_activity` only; anything else is a plain link.
-    nonisolated static func source(for url: URL) -> RecordingSource {
-        let from = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "from" }?.value
-        switch from {
-        case RecordingSource.widget.rawValue: return .widget
-        case RecordingSource.liveActivity.rawValue: return .liveActivity
-        default: return .deepLink
         }
     }
 

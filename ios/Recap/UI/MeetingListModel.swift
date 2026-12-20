@@ -236,8 +236,9 @@ final class MeetingListModel {
 
     // MARK: Deep link
 
-    /// Opens a meeting this phone knows; an unknown id, or any other route, changes nothing.
+    /// Opens a meeting this phone knows; an unknown id changes nothing. A record link returns to the list.
     func open(route: AppRoute) {
+        if route == .record { path = []; return }
         guard case .meeting(let id) = route, store.entries.contains(where: { $0.meta.id == id }) else { return }
         path = [id]
     }
