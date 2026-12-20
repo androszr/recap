@@ -118,6 +118,9 @@ class CheckReleaseArchiveTests(unittest.TestCase):
     def test_debug_only_symbol_in_binary(self):
         self.assert_fails(run(build_archive(self.tmp, binary=b'xx OneDriveSpike xx')), 'OneDriveSpike')
 
+    def test_ui_test_fixture_seam_in_binary(self):
+        self.assert_fails(run(build_archive(self.tmp, binary=b'xx UITestFixtureRoot xx')), 'UITestFixtureRoot')
+
     def test_missing_encryption_answer(self):
         app = app_info()
         del app['ITSAppUsesNonExemptEncryption']

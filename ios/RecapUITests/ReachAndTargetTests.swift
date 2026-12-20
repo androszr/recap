@@ -18,6 +18,8 @@ final class ReachAndTargetTests: XCTestCase {
     private static let primaries = [
         Primary(screen: "record", id: AccessibilityID.recordButton, label: "Start recording", bottomThirdAtAX5: true),
         Primary(screen: "recording", id: AccessibilityID.pauseButton, label: "Pause recording", bottomThirdAtAX5: true),
+        // After a call the one Resume sits in the same dock slot as Pause.
+        Primary(screen: "recording-interrupted", id: AccessibilityID.pauseButton, label: "Resume recording", bottomThirdAtAX5: true),
         Primary(screen: "recording", id: AccessibilityID.stopButton, label: "Stop recording", bottomThirdAtAX5: true),
         Primary(screen: "onboarding-1", id: AccessibilityID.continueButton, label: "Continue", bottomThirdAtAX5: true),
         // The player's four stacked controls are taller than a third of the screen at the largest size: there it must
@@ -34,7 +36,16 @@ final class ReachAndTargetTests: XCTestCase {
                 XCTAssertTrue(button.waitForExistence(timeout: 10), "\(primary.screen) \(look): \(primary.id) missing")
                 let window = app.windows.firstMatch.frame
                 let frame = button.frame
-                XCTAssertTrue(button.isHittable, "\(primary.id) \(look): not hittable")
+                // Entry animations and the glass settling can leave a button briefly unhittable: wait for it.
+                let settled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: button)
+                _ = XCTWaiter.wait(for: [settled], timeout: 5)
+                // Where the notice and text scroll behind the dock (the interrupted screen at the largest size),
+                // XCUITest reports the dock's button covered by the scrolling text's frame even though the dock is
+                // drawn and touched on top of it; there the button must be fully on screen instead.
+                let scrollsBehindDock = primary.screen == "recording-interrupted" && look.isAX5
+                XCTAssertTrue(
+                    button.isHittable || (scrollsBehindDock && window.contains(frame)),
+                    "\(primary.screen) \(primary.id) \(look): not hittable")
                 XCTAssertTrue(window.contains(frame), "\(primary.id) \(look): not fully on screen \(frame) in \(window)")
                 XCTAssertGreaterThanOrEqual(frame.width, 44, "\(primary.id) \(look): narrower than 44 pt")
                 XCTAssertGreaterThanOrEqual(frame.height, 44, "\(primary.id) \(look): shorter than 44 pt")
@@ -58,8 +69,16 @@ final class ReachAndTargetTests: XCTestCase {
             let barButtons = Set(app.navigationBars.buttons.allElementsBoundByIndex.map(\.identifier))
                 .union(app.navigationBars.buttons.allElementsBoundByIndex.map(\.label))
             for button in app.buttons.allElementsBoundByIndex where button.exists && button.isHittable {
-                let frame = button.frame
+                var frame = button.frame
                 guard !frame.isEmpty, !barButtons.contains(button.label) else { continue }
+                // A button partly scrolled under the pinned player reports only its visible part: scroll it fully
+                // into view before measuring, so the result never depends on where the screen happened to rest.
+                var swipes = 0
+                while frame.height < 44, swipes < 3, app.scrollViews.firstMatch.exists {
+                    app.scrollViews.firstMatch.swipeUp()
+                    frame = button.frame
+                    swipes += 1
+                }
                 XCTAssertGreaterThanOrEqual(frame.height, 44, "\(screen): \(button.label) is \(frame.height) pt tall")
                 XCTAssertGreaterThanOrEqual(frame.width, 44, "\(screen): \(button.label) is \(frame.width) pt wide")
             }

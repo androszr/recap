@@ -17,7 +17,12 @@ import os
 import plistlib
 import sys
 
-DEBUG_ONLY_SYMBOLS = (b'OneDriveSpike', b'DiagnosticsView')
+DEBUG_ONLY_SYMBOLS = (
+    b'OneDriveSpike',
+    b'DiagnosticsView',
+    b'UITestLaunch',
+    b'UITestFixtureRoot',
+)
 
 
 def load(path, problems, label):

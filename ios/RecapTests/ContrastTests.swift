@@ -54,7 +54,9 @@ struct ContrastTests {
     @Test func bodyTextPassesOnBothSurfaces() {
         let text: [(String, Color)] = [
             ("primary", RecapColor.textPrimary), ("secondary", RecapColor.textSecondary),
-            ("accent", RecapColor.accent), ("warning", RecapColor.warningText), ("recording", RecapColor.recordingText),
+            ("accentText", RecapColor.accentText), ("warning", RecapColor.warningText), ("recording", RecapColor.recordingText),
+            // The app's tint: toolbar and text buttons draw their words in it.
+            ("accent", RecapColor.accent),
         ]
         for look in Self.looks {
             for (name, color) in text {
@@ -62,6 +64,27 @@ struct ContrastTests {
                     let value = ratio(color, on: surface, look.traits)
                     #expect(value >= 4.5, "\(name) on a surface in \(look.name): \(value)")
                 }
+            }
+        }
+    }
+
+    /// The fill green carries white text (primary buttons). Small green text uses `accentText`.
+    @Test func whiteTextPassesOnTheAccentFill() {
+        for look in Self.looks {
+            let value = ratio(.white, on: RecapColor.accent, look.traits)
+            #expect(value >= 4.5, "white on accent in \(look.name): \(value)")
+        }
+    }
+
+    /// The recording screen is dark in every look, so its text is measured on the stage in dark traits.
+    @Test func textPassesOnTheRecordingStage() {
+        let dark = [
+            Look("dark", style: .dark, contrast: .normal), Look("dark-high", style: .dark, contrast: .high),
+        ]
+        for look in dark {
+            for (name, color) in [("primary", RecapColor.textPrimary), ("secondary", RecapColor.textSecondary)] {
+                let value = ratio(color, on: RecapColor.stage, look.traits)
+                #expect(value >= 4.5, "\(name) on the stage in \(look.name): \(value)")
             }
         }
     }
