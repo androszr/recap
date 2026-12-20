@@ -20,7 +20,6 @@ struct RecapApp: App {
     @State private var listModel: MeetingListModel
     @State private var folderModel: OneDriveFolderModel
     @State private var handoff: HandoffCoordinator
-    private let starter: IntentStartCoordinator
 
     init() {
         Analytics.configure()
@@ -89,14 +88,13 @@ struct RecapApp: App {
         resumer.install { await store.resume(source: "live_activity") }
         AppDependencyManager.shared.add(dependency: resumer)
 
-        // Start from outside the app: Siri, Shortcuts, the Action button, Control Center, widgets, links.
+        // Start from outside the app: Siri, Shortcuts, the Action button, Control Center, the widget and the Tap-to-start card.
         let starter = IntentStartCoordinator(
             recorder: store,
             isLocked: { !UIApplication.shared.isProtectedDataAvailable },
             track: { name, properties in Analytics.track(name, properties) },
             showTapToStart: { await TapToStartCard.show() }
         )
-        self.starter = starter
         let startBridge = RecordingStartCoordinator()
         startBridge.install(
             start: { source, foregrounded in
