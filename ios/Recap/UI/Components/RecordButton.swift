@@ -38,9 +38,12 @@ struct RecordButton: View {
         }
     }
 
-    private var diameter: CGFloat {
-        min(max(scaledDiameter, Metric.recordButtonRange.lowerBound), Metric.recordButtonRange.upperBound)
+    /// The scaled diameter held inside the allowed range.
+    static func diameter(scaled: CGFloat) -> CGFloat {
+        min(max(scaled, Metric.recordButtonRange.lowerBound), Metric.recordButtonRange.upperBound)
     }
+
+    private var diameter: CGFloat { Self.diameter(scaled: scaledDiameter) }
 
     private var isRecordingLike: Bool { mode != .idle }
 

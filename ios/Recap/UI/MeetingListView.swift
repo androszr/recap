@@ -1,18 +1,37 @@
 import SwiftUI
 
-/// One meeting in the list: title, then time, length, language and status. Reflows to a stack at large text sizes.
+/// One meeting in the list: title, then time, length, language and status. Details flow like words in a
+/// paragraph, so a label that does not fit beside the others moves down whole; from the first accessibility
+/// size the time and the length stack too.
 struct MeetingRowView: View {
     let row: MeetingRow
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
+        let reflow = ReflowPolicy.layout(for: typeSize)
         VStack(alignment: .leading, spacing: Space.xs) {
             Text(row.title)
                 .font(.recapHeadline)
                 .foregroundStyle(RecapColor.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Space.m) { details }
-                VStack(alignment: .leading, spacing: Space.xs) { details }
+            switch reflow {
+            case .inline:
+                FlowLayout(spacing: Space.s, lineSpacing: Space.xs) {
+                    HStack(spacing: Space.xs) {
+                        startTime
+                        Text("·").accessibilityHidden(true)
+                        duration
+                    }
+                    .fixedSize()
+                    badges
+                }
+            case .stacked:
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    startTime
+                    duration
+                    FlowLayout(spacing: Space.s, lineSpacing: Space.xs) { badges }
+                }
             }
         }
         .padding(.vertical, Space.xs)
@@ -22,29 +41,38 @@ struct MeetingRowView: View {
         .accessibilityLabel(row.accessibilitySummary)
     }
 
-    @ViewBuilder private var details: some View {
-        HStack(spacing: Space.xs) {
-            Text(row.startText)
-            Text("·").accessibilityHidden(true)
-            DurationText(seconds: row.duration, style: .row)
-        }
-        .font(.recapBody)
-        .foregroundStyle(RecapColor.textSecondary)
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: Space.s) { badges }
-            VStack(alignment: .leading, spacing: Space.xs) { badges }
-        }
+    private var startTime: some View {
+        Text(row.startText)
+            .font(.recapBody)
+            .foregroundStyle(RecapColor.textSecondary)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private var duration: some View {
+        DurationText(seconds: row.duration, style: .row)
+            .font(.recapBody)
+            .foregroundStyle(RecapColor.textSecondary)
+            .fixedSize(horizontal: true, vertical: false)
     }
 
     @ViewBuilder private var badges: some View {
-        Text(LanguagePill.short(row.languageHint))
+        RowLanguageBadge(hint: row.languageHint)
+        if row.chip == .recovered { StatusChip(kind: row.statusKind) }
+        StatusChip(kind: row.handoff.chipKind)
+    }
+}
+
+private struct RowLanguageBadge: View {
+    let hint: LanguageHint
+
+    var body: some View {
+        Text(LanguagePill.short(hint))
             .font(.recapChip)
             .foregroundStyle(RecapColor.textSecondary)
             .padding(.horizontal, Space.s)
             .padding(.vertical, Space.xxs)
             .background(RecapColor.chipFill(for: RecapColor.textSecondary), in: Capsule())
-        if row.chip == .recovered { StatusChip(kind: row.statusKind) }
-        StatusChip(kind: row.handoff.chipKind)
     }
 }
 
@@ -81,8 +109,8 @@ struct MeetingListView: View {
     @Namespace private var namespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Room for the record button and its glass under the last row.
-    static let recordEntryClearance: CGFloat = 132
+    @ScaledMetric(relativeTo: .largeTitle) private var scaledDiameter: CGFloat = Metric.recordButtonDiameter
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NavigationStack(path: $model.path) {
@@ -248,7 +276,8 @@ struct MeetingListView: View {
                 }
             }
             .listStyle(.insetGrouped)
-            .safeAreaInset(edge: .bottom) { Color.clear.frame(height: Self.recordEntryClearance) }
+            .safeAreaInset(edge: .bottom) { Color.clear.frame(height: RecordDockMetrics.listClearance(
+                diameter: RecordButton.diameter(scaled: scaledDiameter), stacked: typeSize.isAccessibilitySize)) }
         }
     }
 }

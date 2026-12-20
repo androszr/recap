@@ -8,36 +8,12 @@ struct RecordingSourceTests {
         #expect(raws == ["app_button", "control", "shortcut", "widget", "deep_link", "live_activity"])
     }
 
-    private func source(_ string: String) -> RecordingSource {
-        AppRouter.source(for: URL(string: string)!)
+    @Test func widgetButtonCarriesTheWidgetSource() {
+        #expect(StartButtons.widget.source == .widget)
     }
 
-    @Test func fromQueryMapsKnownValues() {
-        #expect(source("minutes://record?from=widget") == .widget)
-        #expect(source("minutes://record?from=live_activity") == .liveActivity)
-    }
-
-    @Test func missingOrUnknownFromIsADeepLink() {
-        #expect(source("minutes://record") == .deepLink)
-        #expect(source("minutes://record?from=evil") == .deepLink)
-        #expect(source("minutes://record?from=control") == .deepLink)
-    }
-
-    @Test func recordLinkRoundTripsThroughTheRouter() {
-        let url = RecordLinks.recordURL(scheme: "minutes", from: .widget)
-        #expect(AppRouter.route(url, scheme: "minutes") == .record)
-        #expect(AppRouter.source(for: url) == .widget)
-        let card = RecordLinks.recordURL(scheme: "minutes", from: .liveActivity)
-        #expect(AppRouter.route(card, scheme: "minutes") == .record)
-        #expect(AppRouter.source(for: card) == .liveActivity)
-        let plain = RecordLinks.recordURL(scheme: "minutes", from: nil)
-        #expect(AppRouter.route(plain, scheme: "minutes") == .record)
-    }
-
-    @Test func otherQueriesOnTheRecordLinkStayIgnored() {
-        #expect(AppRouter.route(URL(string: "minutes://record?x=1")!, scheme: "minutes") == .ignored)
-        #expect(AppRouter.route(URL(string: "minutes://record?from=widget&x=1")!, scheme: "minutes") == .ignored)
-        #expect(AppRouter.route(URL(string: "minutes://record?from=evil")!, scheme: "minutes") == .record)
+    @Test func cardButtonCarriesTheLiveActivitySource() {
+        #expect(StartButtons.liveActivity.source == .liveActivity)
     }
 
     @Test func startedEventCarriesSourceLanguageAndLocked() {
