@@ -113,3 +113,4 @@ Run `docs/device-spike.md` on the build (Debug-only diagnostics may need a cable
 build), then the locked-phone check: add the Record control to Control Center,
 lock the phone, record for 90 minutes with a call in the middle, and write the
 outcome as a row on `docs/device-spike.md`.
+Then run `docs/audio-route-run.md`, the three headphone checks, and fill in each row's result.
