@@ -113,6 +113,14 @@ struct MeetingListModelTests {
         #expect(model.path == [known.meta.id])
     }
 
+    @Test func aRecordLinkReturnsToTheList() {
+        let known = meeting("2026-12-19T08:00:00Z")
+        let model = MeetingListModel(store: FakeStore([known]), calendar: calendar("UTC"))
+        model.open(route: .meeting(known.meta.id))
+        model.open(route: .record)
+        #expect(model.path.isEmpty)
+    }
+
     @Test func aLinkToAnUnknownMeetingLeavesTheList() {
         let model = MeetingListModel(store: FakeStore([meeting("2026-12-19T08:00:00Z")]), calendar: calendar("UTC"))
         model.open(route: .meeting(UUID()))

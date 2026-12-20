@@ -188,11 +188,9 @@ struct RecapApp: App {
                         listModel.open(route: route)
                     }
                     if route == .record {
-                        // The app is on screen, so the lock question is settled; a start while recording is ignored.
-                        let source = AppRouter.source(for: url)
-                        Task {
-                            if await starter.start(source: source, foregrounded: true) == .ignored { await TapToStartCard.end() }
-                        }
+                        // A link never starts a recording: it only brings the list forward.
+                        listModel.open(route: route)
+                        Analytics.track("record_link_opened")
                     }
                 }
         }
