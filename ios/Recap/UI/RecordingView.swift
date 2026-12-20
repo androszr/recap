@@ -97,6 +97,7 @@ struct RecordingContent: View {
                 .font(.recapBody)
                 .foregroundStyle(RecapColor.textSecondary)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilitySortPriority(0)
             if part == .all { dock }
         }
