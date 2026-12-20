@@ -84,6 +84,10 @@ struct RecapApp: App {
         let coordinator = RecordingStopCoordinator()
         coordinator.install { await store.stop(reason: .live_activity) }
         AppDependencyManager.shared.add(dependency: coordinator)
+        // The Control Center switch stops through its own bridge, counted as `control`.
+        let controlStopper = RecordingControlStopCoordinator()
+        controlStopper.install { await store.stop(reason: .control) }
+        AppDependencyManager.shared.add(dependency: controlStopper)
         let resumer = RecordingResumeCoordinator()
         resumer.install { await store.resume(source: "live_activity") }
         AppDependencyManager.shared.add(dependency: resumer)
