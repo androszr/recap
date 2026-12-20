@@ -512,8 +512,8 @@ final class RecordingStore {
         let now = clock.now()
         let openGapBefore = policy.openGap?.reason
         let decision = apply(event, at: now)
-        if decision.state.openGap != nil, openGapBefore == nil {
-            Self.log.notice("gap opened \(String(describing: decision.state.openGap?.reason), privacy: .public)")
+        if let opened = decision.state.openGap?.reason, openGapBefore == nil {
+            Self.log.notice("gap opened \(String(describing: opened), privacy: .public)")
         }
         if event == .began, let reason = openGapBefore {
             Self.log.notice("began while interrupted, open gap \(String(describing: reason), privacy: .public)")
