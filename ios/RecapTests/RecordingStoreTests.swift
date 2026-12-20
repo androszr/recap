@@ -17,6 +17,7 @@ private final class Harness {
     var freeBytes: Int64 = 500_000_000
     var permission = true
     var tapCardEnds = 0
+    var reloads = 0
     var store: RecordingStore!
 
     var meetingsRoot: URL { root.appending(path: "Meetings", directoryHint: .isDirectory) }
@@ -40,7 +41,8 @@ private final class Harness {
             languageHint: .pl,
             notificationCenter: center,
             endTapCard: { [unowned self] in self.tapCardEnds += 1 },
-            track: { [log] name, properties in log.events.append((name, properties)) }
+            track: { [log] name, properties in log.events.append((name, properties)) },
+            reloadControls: { [unowned self] in self.reloads += 1 }
         )
     }
 
@@ -526,5 +528,87 @@ struct RecordingStoreTests {
         #expect(h.activity.orphanSweeps == 1)
         #expect(h.shared.active)
         await h.store.stop(reason: .user)
+    }
+
+    @Test func startPublishesFlagAndReloadsControls() async {
+        let h = Harness()
+        await h.store.start()
+        #expect(h.shared.active)
+        #expect(h.shared.isRecording(now: h.clock.now()))
+        #expect(h.reloads == 1)
+        #expect(h.activity.started.count == 1)
+        await h.store.stop(reason: .user)
+    }
+
+    @Test func refusedStartLeavesFlagOffAndDoesNotReload() async {
+        let denied = Harness()
+        denied.permission = false
+        await denied.store.start()
+        #expect(denied.shared.active == false)
+        #expect(denied.reloads == 0)
+
+        let full = Harness()
+        full.freeBytes = 0
+        await full.store.start()
+        #expect(full.shared.active == false)
+        #expect(full.reloads == 0)
+
+        let noCard = Harness()
+        noCard.activity.failOnStart = true
+        await noCard.store.start()
+        #expect(noCard.shared.active == false)
+        #expect(noCard.reloads == 0)
+    }
+
+    @Test func pauseAndInterruptionKeepFlagOn() async {
+        let h = Harness()
+        await h.store.start()
+        h.run(5)
+        await h.store.pause()
+        #expect(h.shared.active)
+        await h.store.resume()
+        h.interruptionBegan()
+        await h.store.waitUntilSettled()
+        #expect(h.shared.active)
+        #expect(h.reloads == 1)
+        await h.store.stop(reason: .user)
+    }
+
+    @Test func stopClearsFlagAndReloads() async {
+        let h = Harness()
+        await h.store.start()
+        h.run(5)
+        await h.store.stop(reason: .user)
+        #expect(h.shared.active == false)
+        #expect(h.shared.startedAt == nil)
+        #expect(h.reloads == 2)
+    }
+
+    @Test func failedSaveStopStillClearsFlagAndReloads() async {
+        let h = Harness()
+        await h.store.start()
+        for folder in h.inProgressFolders() { try? FileManager.default.removeItem(at: folder) }
+        h.run(1)
+        await h.store.waitUntilSettled()
+        #expect(h.shared.active == false)
+        #expect(h.reloads == 2)
+    }
+
+    @Test func controlStopIsCountedAsControl() async {
+        let h = Harness()
+        await h.store.start()
+        h.run(5)
+        await h.store.stop(reason: .control)
+        #expect(h.log.last("recording_stopped")?["reason"] as? String == "control")
+        #expect(h.meetingFolders().count == 1)
+    }
+
+    @Test func clearOrphansClearsFlagAndReloads() async {
+        let h = Harness()
+        h.shared.active = true
+        h.shared.startedAt = h.clock.now()
+        await h.store.clearOrphans()
+        #expect(h.shared.active == false)
+        #expect(h.reloads == 1)
     }
 }
