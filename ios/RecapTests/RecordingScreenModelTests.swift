@@ -19,6 +19,35 @@ struct RecordingScreenModelTests {
         Model.Signal(state: state, error: error)
     }
 
+    @Test func aNewRecordingBeginsOnlyFromRest() {
+        #expect(Model.startsNewRecording(from: .idle, to: .starting))
+        let others: [(RecordingStore.State, RecordingStore.State)] = [
+            (.recording, .paused), (.paused, .recording), (.recording, .interrupted),
+            (.interrupted, .recording), (.recording, .finishing), (.paused, .finishing),
+            (.finishing, .idle), (.starting, .recording), (.starting, .idle), (.starting, .starting)
+        ]
+        for (old, new) in others {
+            #expect(!Model.startsNewRecording(from: old, to: new))
+        }
+    }
+
+    @Test func theRecordingScreenClosesBetweenRecordings() {
+        #expect(!model(.idle).showsRecordingScreen)
+        #expect(!model(.starting).showsRecordingScreen)
+        for state in [RecordingStore.State.recording, .paused, .interrupted, .finishing] {
+            #expect(model(state).showsRecordingScreen)
+        }
+    }
+
+    @Test func recordingNumberIsCarriedAndDefaultsToZero() {
+        #expect(model(.recording).recordingNumber == 0)
+        let three = Model(state: .recording, elapsed: 0, languageHint: .pl, error: nil, recoveredCount: 0, recordingNumber: 3)
+        #expect(three.recordingNumber == 3)
+        let one = Model(state: .recording, elapsed: 0, languageHint: .pl, error: nil, recoveredCount: 0, recordingNumber: 1)
+        let two = Model(state: .recording, elapsed: 0, languageHint: .pl, error: nil, recoveredCount: 0, recordingNumber: 2)
+        #expect(one != two)
+    }
+
     @Test func idleShowsTheEntryOnly() {
         let idle = model(.idle)
         #expect(idle.phase == .entry)
