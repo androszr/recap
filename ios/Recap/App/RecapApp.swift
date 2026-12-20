@@ -24,7 +24,7 @@ struct RecapApp: App {
 
     init() {
         Analytics.configure()
-        Analytics.track("app_opened", ["launch": "cold", "build_number": BuildInfo.current.build].merging(AccessibilitySnapshot.current.properties) { first, _ in first })
+        Analytics.track("app_opened", (["launch": "cold", "build_number": BuildInfo.current.build] as [String: any Sendable]).merging(AccessibilitySnapshot.current.properties) { first, _ in first })
 
         let support = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
             ?? FileManager.default.temporaryDirectory
@@ -154,7 +154,7 @@ struct RecapApp: App {
                 handoff.kick(.foreground)
                 if wasInBackground {
                     wasInBackground = false
-                    Analytics.track("app_opened", ["launch": "warm", "build_number": BuildInfo.current.build].merging(AccessibilitySnapshot.current.properties) { first, _ in first })
+                    Analytics.track("app_opened", (["launch": "warm", "build_number": BuildInfo.current.build] as [String: any Sendable]).merging(AccessibilitySnapshot.current.properties) { first, _ in first })
                 }
             default:
                 break
