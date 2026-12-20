@@ -2,7 +2,7 @@
 
 - **App id:** `recap`
 - **Wrapper:** `ios/Recap/Support/Analytics.swift` (the only file that imports PostHog)
-- **Key source:** `PostHogProjectKey` Info key, from `POSTHOG_PROJECT_KEY` in the git-ignored `ios/Config/Local.xcconfig`
+- **Key source:** `PostHogProjectKey` Info key, from `POSTHOG_PROJECT_KEY` in the git-ignored `ios/Config/Local.xcconfig` on the Mac; TestFlight builds get it from the `POSTHOG_PROJECT_KEY` GitHub secret
 - **Platform:** `ios`
 - **Super-properties on every event:** `app`, `app_version`, `platform`, `build` (`debug` | `release`). No personal data, no titles or file names; string values over 64 characters are dropped.
 

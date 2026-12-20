@@ -122,18 +122,33 @@ jobs:
       # nothing is created. (A CODE_SIGN_IDENTITY override to Distribution
       # is refused on an automatically signed target; tried 2026-09-21.)
       # The team id lives in the gitignored Local.xcconfig on the owner's Mac,
-      # so the runner is handed it as a secret instead.
+      # so the runner is handed it as a secret instead. The PostHog project key
+      # (public, write-only, phc_…) arrives the same way, as a command-line
+      # build setting, so the Release Info.plist is not left with an empty key.
       - name: Archive
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          POSTHOG_PROJECT_KEY: ${{ secrets.POSTHOG_PROJECT_KEY }}
         run: |
           set -euo pipefail
           if [ -z "$APPLE_TEAM_ID" ]; then
             echo "::error::APPLE_TEAM_ID must be set — the 10-character team id from developer.apple.com > Account > Membership details."
             exit 1
           fi
+          POSTHOG_PROJECT_KEY=$(printf '%s' "$POSTHOG_PROJECT_KEY" | tr -d '[:space:]')
+          if [ -z "$POSTHOG_PROJECT_KEY" ]; then
+            echo "::error::POSTHOG_PROJECT_KEY must be set — the public, write-only project key from PostHog > Project settings > Project API key (starts with phc_). Store it with: gh secret set POSTHOG_PROJECT_KEY"
+            exit 1
+          fi
+          case "$POSTHOG_PROJECT_KEY" in
+            phc_*) ;;
+            *)
+              echo "::error::POSTHOG_PROJECT_KEY does not look like a PostHog project key (expected phc_…). A personal API key (phx_…) is a secret and must never be built into the app."
+              exit 1
+              ;;
+          esac
           xcodebuild archive \
             -project ios/Recap.xcodeproj \
             -scheme Recap \
@@ -145,11 +160,13 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            POSTHOG_PROJECT_KEY="$POSTHOG_PROJECT_KEY" \
             CURRENT_PROJECT_VERSION=${{ github.run_number }}
 
       # Read the built app back from the archive, not from the source that was
       # meant to make it: the widget is inside, app and widget share one version
-      # and the run's build number, and no Debug-only code leaked in.
+      # and the run's build number, no Debug-only code leaked in, and the app
+      # carries a PostHog project key (a keyless app is refused).
       - name: Read the archive back
         run: python3 scripts/check-release-archive.py "$RUNNER_TEMP/Recap.xcarchive" --build-number ${{ github.run_number }}
 
