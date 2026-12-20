@@ -139,4 +139,22 @@ struct AccessibilityPolicyTests {
         #expect(UITestLaunch(arguments: ["app", "-recap-ui-fixture", "nope"]) == nil)
         #expect(UITestLaunch(arguments: ["app"]) == nil)
     }
+
+    // MARK: Record dock clearance
+
+    @Test func recordButtonDiameterIsClamped() {
+        #expect(RecordButton.diameter(scaled: 50) == 72)
+        #expect(RecordButton.diameter(scaled: 90) == 90)
+        #expect(RecordButton.diameter(scaled: 200) == 104)
+    }
+
+    @Test func listClearanceFollowsTheRecordButton() {
+        #expect(RecordDockMetrics.listClearance(diameter: 76, stacked: false) == 132)
+        #expect(RecordDockMetrics.listClearance(diameter: 104, stacked: true) >= 104 + 2 * 16 + 16)
+        for diameter in [72, 90, 104] as [CGFloat] {
+            for stacked in [false, true] {
+                #expect(RecordDockMetrics.listClearance(diameter: diameter, stacked: stacked) >= RecordDockMetrics.minimumListClearance)
+            }
+        }
+    }
 }

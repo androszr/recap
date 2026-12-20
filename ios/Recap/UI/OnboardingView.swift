@@ -178,7 +178,7 @@ struct OnboardingPageContent: View {
                 .font(.recapHeadline)
                 .frame(maxWidth: .infinity, minHeight: Metric.minTapTarget)
         }
-        .buttonStyle(.glassProminent)
+        .recapGlassButton(prominent: true)
         .accessibilityIdentifier(AccessibilityID.continueButton)
         .accessibilityLabel(label)
     }

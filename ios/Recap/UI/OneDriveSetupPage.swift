@@ -91,7 +91,7 @@ struct OneDriveSetupPage: View {
                 .font(.recapHeadline)
                 .frame(maxWidth: .infinity, minHeight: Metric.minTapTarget)
         }
-        .buttonStyle(.glassProminent)
+        .recapGlassButton(prominent: true)
         .accessibilityLabel(primary)
         if let later = OneDriveSetupCopy.secondaryButton(route, chosen: chosen) {
             Button(later) { onAdvance() }
