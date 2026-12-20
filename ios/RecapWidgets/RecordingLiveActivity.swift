@@ -32,7 +32,7 @@ struct RecordingLiveActivity: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    ControlButtons(state: state)
+                    ControlButtons(state: state, showsStart: true)
                 }
             } compactLeading: {
                 Image(systemName: view.compactSymbol)
@@ -51,7 +51,6 @@ struct RecordingLiveActivity: Widget {
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .accessibilityLabel(view.title)
             }
-            .widgetURL(LiveActivityLinks.url(for: state))
         }
     }
 }
@@ -62,13 +61,6 @@ private enum ActivityColor {
     static let stage = Color(red: 12 / 255, green: 26 / 255, blue: 19 / 255).opacity(0.85)
     /// The app's Dark Mode green for Resume (#267D4D), keeping white text above 4.5:1.
     static let resume = Color(red: 38 / 255, green: 125 / 255, blue: 77 / 255)
-}
-
-private enum LiveActivityLinks {
-    /// The "Tap to start" card opens the record link; a running recording opens the app plainly.
-    static func url(for state: RecordingActivityAttributes.ContentState) -> URL? {
-        state.needsTap ? RecordLinks.recordURL(from: .liveActivity) : nil
-    }
 }
 
 private struct LockScreenCard: View {
@@ -86,8 +78,9 @@ private struct LockScreenCard: View {
         }
         .padding()
         .opacity(state.needsTap && isStale ? 0.5 : 1)
-        if state.needsTap, let url = LiveActivityLinks.url(for: state) {
-            card.widgetURL(url)
+        if state.needsTap {
+            Button(intent: StartButtons.liveActivity) { card }
+                .buttonStyle(.plain)
         } else {
             card
         }
@@ -110,12 +103,23 @@ private extension LockScreenCard {
     }
 }
 
-/// Pause or Resume beside Stop; the "Tap to start" card has neither (the card itself is the button).
+/// Pause or Resume beside Stop. The "Tap to start" card has neither: on the Lock Screen the card itself is
+/// the start button, so only the Dynamic Island's expanded region (`showsStart`) draws a Start button.
 private struct ControlButtons: View {
     let state: RecordingActivityAttributes.ContentState
+    var showsStart = false
 
     var body: some View {
-        if !state.needsTap {
+        if state.needsTap {
+            if showsStart {
+                Button(intent: StartButtons.liveActivity) {
+                    Label("Start recording", systemImage: "record.circle")
+                        .frame(maxWidth: .infinity)
+                }
+                .tint(.red)
+                .accessibilityLabel("Start recording")
+            }
+        } else {
             HStack(spacing: 12) {
                 if state.interrupted {
                     Button(intent: ResumeRecordingIntent()) {
