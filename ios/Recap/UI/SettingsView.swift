@@ -91,13 +91,17 @@ struct SettingsRows: View {
             }
             if let folder { OneDriveSettingsSection(folder: folder) }
             Section {
-                Toggle("Share anonymous usage counts", isOn: Binding(
-                    get: { model.shareUsageCounts }, set: { model.setShareUsageCounts($0) }))
-                    .accessibilityLabel("Share anonymous usage counts")
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    Toggle("Share anonymous usage counts", isOn: Binding(
+                        get: { model.shareUsageCounts }, set: { model.setShareUsageCounts($0) }))
+                        .accessibilityLabel("Share anonymous usage counts")
+                    Text("Counts only, never audio, titles or names")
+                        .font(.footnote)
+                        .foregroundStyle(RecapColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             } header: {
                 Text("Privacy")
-            } footer: {
-                Text("Counts only, never audio, titles or names")
             }
             Section("About") {
                 Text(model.versionText)

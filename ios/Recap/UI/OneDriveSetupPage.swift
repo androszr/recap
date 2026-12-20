@@ -49,7 +49,7 @@ struct OneDriveSetupPage: View {
                 HStack(alignment: .top, spacing: Space.m) {
                     Text("\(position + 1)")
                         .font(.recapHeadline)
-                        .foregroundStyle(RecapColor.accent)
+                        .foregroundStyle(RecapColor.accentText)
                         .frame(width: 28)
                         .accessibilityHidden(true)
                     Text(text).font(.recapBody)

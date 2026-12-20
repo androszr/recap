@@ -66,8 +66,12 @@ struct RecordButton: View {
         .contentShape(Circle())
         .recapAnimation(.stateChange, value: mode)
         .sensoryFeedback(trigger: mode) { old, new in Self.hapticEvent(from: old, to: new)?.feedback }
+        .accessibilityIdentifier(isRecordingLike ? AccessibilityID.stopButton : AccessibilityID.recordButton)
         .accessibilityLabel(Self.accessibilityLabel(for: mode))
         .accessibilityHint(Self.accessibilityHint(for: mode))
+        .accessibilityShowsLargeContentViewer {
+            Label(Self.accessibilityLabel(for: mode), systemImage: isRecordingLike ? "stop.fill" : "record.circle.fill")
+        }
     }
 }
 

@@ -11,6 +11,7 @@ struct RecordControl: ControlWidget {
         StaticControlConfiguration(kind: Self.kind) {
             ControlWidgetButton(action: LaunchPolicy.ControlIntent(source: .control)) {
                 Label("Record meeting", systemImage: "record.circle")
+                    .accessibilityLabel("Start recording")
             }
         }
         .displayName("Record meeting")
