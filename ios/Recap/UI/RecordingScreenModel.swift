@@ -13,7 +13,7 @@ struct RecordingScreenModel: Equatable, Sendable {
 
         var text: String {
             switch self {
-            case .pausedByCall: "Paused by a call"
+            case .pausedByCall: "Paused by a call. Press Resume when you're back in the meeting."
             case .cannotResumeYet: RecordingError.cannotResumeYet.message
             case .recovered: "We rescued a recording that was cut off."
             case .noSpace: "Not enough free space to record — free up at least 200 MB."
@@ -24,10 +24,10 @@ struct RecordingScreenModel: Equatable, Sendable {
             }
         }
 
-        /// The button beside the message, if it has one.
+        /// The button beside the message, if it has one. A call's notice has none: Resume is in the dock,
+        /// once, never a second time beside the words.
         var actionTitle: String? {
             switch self {
-            case .pausedByCall, .cannotResumeYet: "Resume"
             case .micDenied, .liveActivitiesOff: "Open Settings"
             default: nil
             }
@@ -49,6 +49,7 @@ struct RecordingScreenModel: Equatable, Sendable {
     }
 
     static let consentLine = "Let people know you're recording"
+    static let savedLine = "Nothing is lost — everything so far is saved"
 
     let state: RecordingStore.State
     let elapsed: TimeInterval
@@ -102,6 +103,9 @@ struct RecordingScreenModel: Equatable, Sendable {
     }
 
     var showsInterruptionBanner: Bool { phase == .interrupted }
+
+    /// Under the timer while paused or interrupted, so a stop in the middle never feels like a loss.
+    var reassurance: String? { primaryControl == .resume && phase != .finishing ? Self.savedLine : nil }
 
     /// The language can be changed until Stop.
     var pillEnabled: Bool { phase != .finishing }

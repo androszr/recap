@@ -40,6 +40,9 @@ struct MeetingRowView: View {
         Text(LanguagePill.short(row.languageHint))
             .font(.recapChip)
             .foregroundStyle(RecapColor.textSecondary)
+            .padding(.horizontal, Space.s)
+            .padding(.vertical, Space.xxs)
+            .background(RecapColor.chipFill(for: RecapColor.textSecondary), in: Capsule())
         if row.chip == .recovered { StatusChip(kind: row.statusKind) }
         StatusChip(kind: row.handoff.chipKind)
     }
@@ -182,7 +185,7 @@ struct MeetingListView: View {
             ContentUnavailableView(
                 "No meetings yet",
                 systemImage: "waveform",
-                description: Text("Your meetings will appear here — tap the red button to start"))
+                description: Text("Press the red button when the meeting starts. Your recordings collect here, newest first."))
         } else {
             List {
                 ForEach(sections) { section in

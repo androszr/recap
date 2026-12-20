@@ -44,7 +44,7 @@ struct MeetingDetailView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // The player stays pinned in the bottom third, above the record entry's clearance.
-            MeetingPlayerView(player: player)
+            SolidCard { MeetingPlayerView(player: player) }
                 .padding(.horizontal, Space.l)
                 .padding(.top, Space.m)
                 .padding(.bottom, MeetingListView.recordEntryClearance)
@@ -130,18 +130,19 @@ struct MeetingDetailContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xl) {
             header
-            if !row.gaps.isEmpty { gaps }
-            if showsPlayer { MeetingPlayerView(player: player) }
-            sendRow
-            Text("Your Mac will transcribe this")
-                .font(.recapBody)
-                .foregroundStyle(.secondary)
-            Button(role: .destructive, action: onDelete) {
-                Label("Delete meeting", systemImage: "trash")
-                    .frame(maxWidth: .infinity, minHeight: Metric.minTapTarget)
+            if !row.gaps.isEmpty { SolidCard { gaps } }
+            SolidCard {
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text("Your Mac will transcribe this").font(.recapHeadline)
+                    Text("Once OneDrive finishes the upload.")
+                        .font(.recapBody)
+                        .foregroundStyle(RecapColor.textSecondary)
+                }
+                .accessibilityElement(children: .combine)
             }
-            .buttonStyle(.glass)
-            .accessibilityLabel("Delete meeting")
+            // A solid card: the player's own buttons are the glass, never glass on glass.
+            if showsPlayer { SolidCard { MeetingPlayerView(player: player) } }
+            sendRow
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, Space.l)
@@ -189,7 +190,9 @@ struct MeetingDetailContent: View {
         }
     }
 
-    /// The backup route: the phone's share sheet with the meeting, so it can be saved into bob-meetings by hand.
+    /// The screen's one tinted action, Send to OneDrive (the share sheet, so the meeting can be saved into
+    /// bob-meetings by hand), beside a ••• menu with Send audio only and Delete. Both wait while a share is
+    /// being prepared.
     private var sendRow: some View {
         GlassEffectContainer(spacing: Space.m) {
             HStack(spacing: Space.m) {
@@ -199,15 +202,20 @@ struct MeetingDetailContent: View {
                         .frame(maxWidth: .infinity, minHeight: Metric.minTapTarget)
                 }
                 .buttonStyle(.glassProminent)
+                .tint(RecapColor.accent)
                 .accessibilityLabel("Send to OneDrive")
                 Menu {
                     Button { onSend(false) } label: { Label("Send audio only", systemImage: "waveform") }
+                    Divider()
+                    Button(role: .destructive, action: onDelete) {
+                        Label("Delete meeting", systemImage: "trash")
+                    }
                 } label: {
                     Image(systemName: "ellipsis")
                         .frame(minWidth: Metric.minTapTarget, minHeight: Metric.minTapTarget)
                 }
                 .buttonStyle(.glass)
-                .accessibilityLabel("More ways to send")
+                .accessibilityLabel("More: send audio only, delete")
             }
             .disabled(sendDisabled)
         }
@@ -223,6 +231,18 @@ struct MeetingDetailContent: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+}
+
+/// A plain, solid card on the grouped background: content stays solid, glass floats above it.
+private struct SolidCard<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .padding(Space.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RecapColor.card, in: RoundedRectangle(cornerRadius: Radius.card))
     }
 }
 
@@ -301,9 +321,11 @@ struct MeetingPlayerView: View {
             Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                 .contentTransition(.symbolEffect(.replace))
                 .font(.title2)
+                .foregroundStyle(player.canPlay ? RecapColor.accent : RecapColor.textSecondary)
                 .frame(minWidth: Metric.minTapTarget, minHeight: Metric.minTapTarget)
         }
-        .buttonStyle(.glassProminent)
+        // Plain glass with a green symbol: Send to OneDrive is the screen's one tinted action.
+        .buttonStyle(.glass)
         .disabled(!player.canPlay)
         .accessibilityIdentifier(AccessibilityID.playButton)
         .accessibilityLabel(player.isPlaying ? "Pause" : "Play")

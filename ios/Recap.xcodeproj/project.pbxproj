@@ -73,6 +73,7 @@
 		isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 		membershipExceptions = (
 			App/AppRouter.swift,
+			Assets.xcassets,
 			App/RecapApp.swift,
 			Debug/AudioCheck.swift,
 			Debug/DesignGalleryView.swift,
@@ -128,6 +129,7 @@
 			UI/Accessibility/MotionPolicy.swift,
 			UI/Accessibility/ReflowPolicy.swift,
 			UI/Accessibility/StateAnnouncement.swift,
+			Support/BuildInfo.swift,
 			UI/Components/AttentionBannerView.swift,
 			UI/Components/DurationText.swift,
 			UI/Components/LanguagePill.swift,
@@ -529,6 +531,7 @@
 			ENABLE_PREVIEWS = YES;
 			LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 			PRODUCT_NAME = "$(TARGET_NAME)";
+			ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 			ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 		};
 		name = Debug;
@@ -540,6 +543,7 @@
 			ENABLE_PREVIEWS = YES;
 			LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 			PRODUCT_NAME = "$(TARGET_NAME)";
+			ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 			ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 		};
 		name = Release;
