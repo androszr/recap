@@ -73,20 +73,24 @@ struct RecordingContent: View {
                     .transition(.opacity)
                     .accessibilitySortPriority(4)
             }
+            // Read in this order: timer, status, then the reassurance line.
             VStack(spacing: Space.s) {
                 statusLine
+                    .accessibilitySortPriority(2)
                 DurationText(seconds: Int(max(current.elapsed, 0)))
                     .foregroundStyle(RecapColor.textPrimary)
                     .accessibilityLabel(current.timerAccessibilityLabel)
-                    .accessibilitySortPriority(5)
+                    .accessibilitySortPriority(3)
                 if let reassurance = current.reassurance {
                     Text(reassurance)
                         .font(.recapBody)
                         .foregroundStyle(RecapColor.textSecondary)
                         .multilineTextAlignment(.center)
+                        .accessibilitySortPriority(1)
                 }
             }
             .accessibilityElement(children: .contain)
+            .accessibilitySortPriority(5)
             LiveWaveform(level: level, isLive: current.phase == .recording)
                 .accessibilitySortPriority(3.5)
             Text(RecordingScreenModel.consentLine)
