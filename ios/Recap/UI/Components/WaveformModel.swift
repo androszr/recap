@@ -31,6 +31,11 @@ struct WaveformModel: Equatable {
 
     mutating func reset() { buffer.removeAll() }
 
+    /// While paused the bars are kept, not added to; a new recording gets a new model.
+    mutating func receive(_ level: Float, isLive: Bool) {
+        if isLive { append(level) }
+    }
+
     /// Oldest to newest, left-padded with zeros to `capacity`.
     var samples: [Float] {
         [Float](repeating: 0, count: capacity - buffer.count) + buffer

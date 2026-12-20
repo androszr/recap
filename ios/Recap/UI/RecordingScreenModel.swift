@@ -61,6 +61,13 @@ struct RecordingScreenModel: Equatable, Sendable {
     let recordedSinceLaunch: Bool
     /// A message the person dismissed; held in memory by the screen and never stored.
     let dismissedBanner: Banner?
+    /// Which recording since launch; the live waveform is keyed by it so a new recording always starts empty.
+    let recordingNumber: Int
+
+    /// The one moment a new recording begins: the store only enters `.starting` from `.idle`.
+    static func startsNewRecording(from old: RecordingStore.State, to new: RecordingStore.State) -> Bool {
+        new == .starting && old != .starting
+    }
 
     init(
         state: RecordingStore.State,
@@ -70,7 +77,8 @@ struct RecordingScreenModel: Equatable, Sendable {
         recoveredCount: Int,
         lowSpaceStopped: Bool = false,
         recordedSinceLaunch: Bool = false,
-        dismissedBanner: Banner? = nil
+        dismissedBanner: Banner? = nil,
+        recordingNumber: Int = 0
     ) {
         self.state = state
         self.elapsed = elapsed
@@ -80,6 +88,7 @@ struct RecordingScreenModel: Equatable, Sendable {
         self.lowSpaceStopped = lowSpaceStopped
         self.recordedSinceLaunch = recordedSinceLaunch
         self.dismissedBanner = dismissedBanner
+        self.recordingNumber = recordingNumber
     }
 
     var phase: Phase {

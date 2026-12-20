@@ -13,6 +13,8 @@ struct RecordFlowView: View {
     @State private var dismissed: RecordingScreenModel.Banner?
     /// Set by the first start after launch, so the rescue message does not come back after every recording.
     @State private var recordedSinceLaunch = false
+    /// Counts recordings since launch; in memory only. Keys the live waveform so each recording starts empty.
+    @State private var recordingNumber = 0
 
     private var hint: Binding<LanguageHint> {
         Binding(get: { store.languageHint }, set: { store.setLanguageHint($0) })
@@ -27,7 +29,8 @@ struct RecordFlowView: View {
             recoveredCount: recoveredCount,
             lowSpaceStopped: store.stoppedForLowSpace,
             recordedSinceLaunch: recordedSinceLaunch,
-            dismissedBanner: dismissed)
+            dismissedBanner: dismissed,
+            recordingNumber: recordingNumber)
     }
 
     var body: some View {
@@ -65,7 +68,9 @@ struct RecordFlowView: View {
         }
         .animation(animation, value: current.showsRecordingScreen)
         .onChange(of: store.state) { old, new in
-            if new == .starting { dismissed = nil; recordedSinceLaunch = true }
+            if RecordingScreenModel.startsNewRecording(from: old, to: new) {
+                dismissed = nil; recordedSinceLaunch = true; recordingNumber += 1
+            }
             if let words = StateAnnouncement.words(from: old, to: new) {
                 UIAccessibility.post(notification: .announcement, argument: words)
             }
