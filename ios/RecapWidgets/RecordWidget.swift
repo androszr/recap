@@ -45,14 +45,14 @@ private struct RecordWidgetView: View {
     }
 }
 
-/// A Home Screen and Lock Screen button: one tap opens the app's own record link.
+/// A Home Screen and Lock Screen button: one tap runs the app's open-and-record intent.
 struct RecordWidget: Widget {
     static let kind = (Bundle.main.bundleIdentifier ?? "recap") + ".recordwidget"
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: Self.kind, provider: RecordProvider()) { _ in
-            RecordWidgetView()
-                .widgetURL(RecordLinks.recordURL(from: .widget))
+            Button(intent: StartButtons.widget) { RecordWidgetView() }
+                .buttonStyle(.plain)
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("Record")

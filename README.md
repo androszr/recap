@@ -19,11 +19,13 @@ Siri. Put the phone down. When you press Stop, the meeting goes to your
 `bob-meetings` folder in OneDrive, and your Mac transcribes it.
 
 <p align="center">
-  <img src="docs/images/recording.png" width="250" alt="The recording screen: a dark green stage with a running 12:05 timer, a live sound line, a reminder to tell people you are recording, and one glass dock with the language pill, Pause and Stop.">
+  <img src="docs/images/list-light.png" width="200" alt="The meeting list: meetings grouped by day, each with its title, start time and length, a language pill and status chips such as Recovered and Saved on phone, with the red record button floating at the bottom.">
   &nbsp;
-  <img src="docs/images/detail-light.png" width="250" alt="A meeting's screen: its title, date and length, Recorded and Saved on phone chips, a note that the Mac will transcribe it once OneDrive has it, a green Send to OneDrive button and a glass player.">
+  <img src="docs/images/recording.png" width="200" alt="The recording screen: a dark green stage with a running 12:05 timer, a live sound line, a reminder to tell people you are recording, and one glass dock with the language pill, Pause and Stop.">
   &nbsp;
-  <img src="docs/images/onboarding-1.png" width="250" alt="The first page of the welcome: Record every meeting with one tap, with three plain lines on where the audio goes and a reminder to tell people before you start.">
+  <img src="docs/images/detail-light.png" width="200" alt="A meeting's screen: its title, date and length, Recorded and Saved on phone chips, a note that the Mac will transcribe it once OneDrive has it, a green Send to OneDrive button and a glass player.">
+  &nbsp;
+  <img src="docs/images/onboarding-1.png" width="200" alt="The first page of the welcome: Record every meeting with one tap, with three plain lines on where the audio goes and a reminder to tell people before you start.">
 </p>
 
 ## Why Bob Recap

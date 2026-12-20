@@ -4,47 +4,54 @@ import Testing
 
 struct AppRouterTests {
     private func route(_ string: String) -> AppRoute {
-        AppRouter.route(URL(string: string)!, scheme: "minutes")
+        AppRouter.route(URL(string: string)!, scheme: "bobrecap")
     }
 
     private let id = UUID()
 
-    @Test func recordLinkStartsRecording() {
-        #expect(route("minutes://record") == .record)
+    @Test func recordLinkIsRecognised() {
+        #expect(route("bobrecap://record") == .record)
     }
 
     @Test func schemeIsCaseInsensitive() {
-        #expect(route("MINUTES://record") == .record)
+        #expect(route("BOBRECAP://record") == .record)
     }
 
     @Test func meetingLinkCarriesTheID() {
-        #expect(route("minutes://meeting/\(id.uuidString)") == .meeting(id))
+        #expect(route("bobrecap://meeting/\(id.uuidString)") == .meeting(id))
     }
 
     @Test func uppercaseAndLowercaseUUIDsAreAccepted() {
-        #expect(route("minutes://meeting/\(id.uuidString.uppercased())") == .meeting(id))
-        #expect(route("minutes://meeting/\(id.uuidString.lowercased())") == .meeting(id))
+        #expect(route("bobrecap://meeting/\(id.uuidString.uppercased())") == .meeting(id))
+        #expect(route("bobrecap://meeting/\(id.uuidString.lowercased())") == .meeting(id))
     }
 
     @Test func badUUIDIsIgnored() {
-        #expect(route("minutes://meeting/not-a-uuid") == .ignored)
+        #expect(route("bobrecap://meeting/not-a-uuid") == .ignored)
     }
 
     @Test func meetingWithoutIDIsIgnored() {
-        #expect(route("minutes://meeting") == .ignored)
+        #expect(route("bobrecap://meeting") == .ignored)
     }
 
     @Test func extraPathComponentIsIgnored() {
-        #expect(route("minutes://record/extra") == .ignored)
-        #expect(route("minutes://meeting/\(id.uuidString)/more") == .ignored)
+        #expect(route("bobrecap://record/extra") == .ignored)
+        #expect(route("bobrecap://meeting/\(id.uuidString)/more") == .ignored)
     }
 
     @Test func queryIsIgnored() {
-        #expect(route("minutes://record?x=1") == .ignored)
+        #expect(route("bobrecap://record?x=1") == .ignored)
+        #expect(route("bobrecap://record?from=widget") == .ignored)
+        #expect(route("bobrecap://record?from=live_activity") == .ignored)
+    }
+
+    @Test func oldSchemeIsIgnored() {
+        #expect(route("minutes://record") == .ignored)
+        #expect(route("minutes://meeting/\(id.uuidString)") == .ignored)
     }
 
     @Test func unknownHostIsIgnored() {
-        #expect(route("minutes://settings") == .ignored)
+        #expect(route("bobrecap://settings") == .ignored)
     }
 
     @Test func otherSchemesAreIgnored() {
@@ -53,6 +60,6 @@ struct AppRouterTests {
     }
 
     @Test func bundleSchemeReachedTheBuiltPlist() {
-        #expect(AppRouter.bundleScheme == "minutes")
+        #expect(AppRouter.bundleScheme == "bobrecap")
     }
 }

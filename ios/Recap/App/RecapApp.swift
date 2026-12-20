@@ -20,7 +20,6 @@ struct RecapApp: App {
     @State private var listModel: MeetingListModel
     @State private var folderModel: OneDriveFolderModel
     @State private var handoff: HandoffCoordinator
-    private let starter: IntentStartCoordinator
 
     init() {
         Analytics.configure()
@@ -93,14 +92,13 @@ struct RecapApp: App {
         resumer.install { await store.resume(source: "live_activity") }
         AppDependencyManager.shared.add(dependency: resumer)
 
-        // Start from outside the app: Siri, Shortcuts, the Action button, Control Center, widgets, links.
+        // Start from outside the app: Siri, Shortcuts, the Action button, Control Center, the widget and the Tap-to-start card.
         let starter = IntentStartCoordinator(
             recorder: store,
             isLocked: { !UIApplication.shared.isProtectedDataAvailable },
             track: { name, properties in Analytics.track(name, properties) },
             showTapToStart: { await TapToStartCard.show() }
         )
-        self.starter = starter
         let startBridge = RecordingStartCoordinator()
         startBridge.install(
             start: { source, foregrounded in
@@ -192,11 +190,9 @@ struct RecapApp: App {
                         listModel.open(route: route)
                     }
                     if route == .record {
-                        // The app is on screen, so the lock question is settled; a start while recording is ignored.
-                        let source = AppRouter.source(for: url)
-                        Task {
-                            if await starter.start(source: source, foregrounded: true) == .ignored { await TapToStartCard.end() }
-                        }
+                        // A link never starts a recording: it only brings the list forward.
+                        listModel.open(route: route)
+                        Analytics.track("record_link_opened")
                     }
                 }
         }
