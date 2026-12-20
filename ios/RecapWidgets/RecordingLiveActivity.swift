@@ -9,6 +9,10 @@ struct RecordingLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RecordingActivityAttributes.self) { context in
             LockScreenCard(state: context.state, isStale: context.isStale)
+                // The recording screen's dark green stage, so the card reads as the same place.
+                .environment(\.colorScheme, .dark)
+                .activityBackgroundTint(ActivityColor.stage)
+                .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             let state = context.state
             let view = RecordingActivityPresentation(state, isStale: context.isStale)
@@ -50,6 +54,14 @@ struct RecordingLiveActivity: Widget {
             .widgetURL(LiveActivityLinks.url(for: state))
         }
     }
+}
+
+/// The app's colours, repeated here: the widget target does not compile the app's design system.
+private enum ActivityColor {
+    /// The recording stage, #0C1A13, a little see-through so the Lock Screen glass shows.
+    static let stage = Color(red: 12 / 255, green: 26 / 255, blue: 19 / 255).opacity(0.85)
+    /// The app's Dark Mode green for Resume (#267D4D), keeping white text above 4.5:1.
+    static let resume = Color(red: 38 / 255, green: 125 / 255, blue: 77 / 255)
 }
 
 private enum LiveActivityLinks {
@@ -110,7 +122,7 @@ private struct ControlButtons: View {
                         Label("Resume", systemImage: "play.fill")
                             .frame(maxWidth: .infinity)
                     }
-                    .tint(.green)
+                    .tint(ActivityColor.resume)
                     .accessibilityLabel("Resume recording")
                 } else {
                     Button(intent: TogglePauseIntent()) {

@@ -23,6 +23,8 @@ on:
     paths:
       - 'ios/**'
       - '.github/workflows/testflight.yml'
+      - 'scripts/check-release-archive.py'
+      - 'scripts/check-app-group.py'
   workflow_dispatch:
 
 # Never cancel an upload in flight: a half-sent binary still consumes its build
@@ -145,6 +147,12 @@ jobs:
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             CURRENT_PROJECT_VERSION=${{ github.run_number }}
 
+      # Read the built app back from the archive, not from the source that was
+      # meant to make it: the widget is inside, app and widget share one version
+      # and the run's build number, and no Debug-only code leaked in.
+      - name: Read the archive back
+        run: python3 scripts/check-release-archive.py "$RUNNER_TEMP/Recap.xcarchive" --build-number ${{ github.run_number }}
+
       # Re-signs for distribution and produces the .ipa. The archive above is
       # signed with the DEVELOPMENT identity — that is what automatic signing
       # does for an archive — and it is this step that swaps in the imported
@@ -153,16 +161,42 @@ jobs:
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
+          # The committed plist holds no team id; the runner's copy gets it.
+          cp ios/Config/ExportOptions.plist "$RUNNER_TEMP/ExportOptions.plist"
+          plutil -insert teamID -string "$APPLE_TEAM_ID" "$RUNNER_TEMP/ExportOptions.plist"
           xcodebuild -exportArchive \
             -archivePath "$RUNNER_TEMP/Recap.xcarchive" \
-            -exportOptionsPlist ios/Config/ExportOptions.plist \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
             -exportPath "$RUNNER_TEMP/export" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/asc/key.p8" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      # The App Group is what lets the widget and the Live Activity see the
+      # app's recording state. A signing profile that drops it still uploads
+      # fine and then renders an empty widget, so read it back from the
+      # exported app and every extension: non-empty, a `group.` id, all equal.
+      - name: Refuse an export whose widgets lose the App Group
+        run: |
+          set -euo pipefail
+          IPA=$(ls "$RUNNER_TEMP/export"/*.ipa)
+          rm -rf "$RUNNER_TEMP/verify-group"
+          unzip -q "$IPA" -d "$RUNNER_TEMP/verify-group"
+          APP=$(ls -d "$RUNNER_TEMP/verify-group/Payload"/*.app)
+          files=()
+          i=0
+          for bundle in "$APP" "$APP"/PlugIns/*.appex; do
+            i=$((i + 1))
+            codesign -d --entitlements - --xml "$bundle" > "$RUNNER_TEMP/verify-group/entitlements-$i.plist" \
+              || { echo "::error::codesign could not read entitlements from $bundle"; exit 1; }
+            files+=("$RUNNER_TEMP/verify-group/entitlements-$i.plist")
+          done
+          # application-groups read by the script: plutil would split the key on its dots.
+          python3 scripts/check-app-group.py "${files[@]}"
 
       # Read back from the .ipa that is about to be uploaded, not from the
       # source that was supposed to produce it. A build signed with the
@@ -196,9 +230,11 @@ jobs:
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
           cp ios/Config/ExportOptions.plist "$RUNNER_TEMP/UploadOptions.plist"
+          plutil -insert teamID -string "$APPLE_TEAM_ID" "$RUNNER_TEMP/UploadOptions.plist"
           plutil -replace destination -string upload "$RUNNER_TEMP/UploadOptions.plist"
           xcodebuild -exportArchive \
             -archivePath "$RUNNER_TEMP/Recap.xcarchive" \
@@ -222,6 +258,7 @@ jobs:
         run: |
           echo "### Uploaded to TestFlight" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Build \`${{ github.run_number }}\` from \`${{ github.sha }}\`." >> "$GITHUB_STEP_SUMMARY"
+          VERSION=$(plutil -extract ApplicationProperties.CFBundleShortVersionString raw -o - "$RUNNER_TEMP/Recap.xcarchive/Info.plist" 2>/dev/null || echo "?")
+          echo "Version \`$VERSION\`, build \`${{ github.run_number }}\` from \`${{ github.sha }}\`." >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "It reaches the phone once App Store Connect finishes processing — internal testing needs no review." >> "$GITHUB_STEP_SUMMARY"

@@ -24,7 +24,7 @@ struct RecapApp: App {
 
     init() {
         Analytics.configure()
-        Analytics.track("app_opened", ["launch": "cold"].merging(AccessibilitySnapshot.current.properties) { first, _ in first })
+        Analytics.track("app_opened", (["launch": "cold", "build_number": BuildInfo.current.build] as [String: any Sendable]).merging(AccessibilitySnapshot.current.properties) { first, _ in first })
 
         let support = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
             ?? FileManager.default.temporaryDirectory
@@ -154,7 +154,7 @@ struct RecapApp: App {
                 handoff.kick(.foreground)
                 if wasInBackground {
                     wasInBackground = false
-                    Analytics.track("app_opened", ["launch": "warm"].merging(AccessibilitySnapshot.current.properties) { first, _ in first })
+                    Analytics.track("app_opened", (["launch": "warm", "build_number": BuildInfo.current.build] as [String: any Sendable]).merging(AccessibilitySnapshot.current.properties) { first, _ in first })
                 }
             default:
                 break
@@ -172,11 +172,13 @@ struct RecapApp: App {
                 .environment(folderModel)
                 .environment(handoff)
                 .overlay { RecordFlowView(store: store, recoveredCount: recovery.count) }
+                .tint(RecapColor.accent)
                 .fullScreenCover(isPresented: Binding(
                     get: { OnboardingModel.shouldPresent(completed: onboardingCompleted, recording: store.state != .idle) },
                     set: { _ in })) {
                     OnboardingHost(folderChosen: { if case .ready = folderModel.state { true } else { false } })
                         .environment(folderModel)
+                        .tint(RecapColor.accent)
                 }
                 .onOpenURL { url in
                     let route = AppRouter.route(url, scheme: AppRouter.bundleScheme)
