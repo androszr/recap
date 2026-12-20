@@ -55,6 +55,8 @@ struct ContrastTests {
         let text: [(String, Color)] = [
             ("primary", RecapColor.textPrimary), ("secondary", RecapColor.textSecondary),
             ("accentText", RecapColor.accentText), ("warning", RecapColor.warningText), ("recording", RecapColor.recordingText),
+            // The app's tint: toolbar and text buttons draw their words in it.
+            ("accent", RecapColor.accent),
         ]
         for look in Self.looks {
             for (name, color) in text {
@@ -66,7 +68,7 @@ struct ContrastTests {
         }
     }
 
-    /// The fill green carries white text (primary buttons); it is not used as a text colour.
+    /// The fill green carries white text (primary buttons). Small green text uses `accentText`.
     @Test func whiteTextPassesOnTheAccentFill() {
         for look in Self.looks {
             let value = ratio(.white, on: RecapColor.accent, look.traits)
