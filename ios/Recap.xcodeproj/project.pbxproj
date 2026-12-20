@@ -132,6 +132,7 @@
 			Support/BuildInfo.swift,
 			UI/Components/AttentionBannerView.swift,
 			UI/Components/DurationText.swift,
+			UI/Components/FlowLayout.swift,
 			UI/Components/LanguagePill.swift,
 			UI/Components/RecordButton.swift,
 			UI/Components/StatusChip.swift,
