@@ -1,7 +1,9 @@
 import AVFoundation
 import Foundation
 import Observation
+import os
 import UIKit
+import WidgetKit
 
 protocol AudioSessionControlling: AnyObject {
     func activate() throws
@@ -56,7 +58,7 @@ enum RecordingError: Error, Equatable {
 }
 
 enum StopReason: String {
-    case user, low_space, live_activity, intent
+    case user, low_space, live_activity, intent, control
 }
 
 extension Notification.Name {
@@ -117,6 +119,8 @@ final class RecordingStore {
     @ObservationIgnored private var policy = InterruptionPolicy.State.recording
     @ObservationIgnored private var gaps: [MeetingGap] = []
     @ObservationIgnored private var observers: [any NSObjectProtocol] = []
+    /// Asks Control Center to read the shared flag again.
+    @ObservationIgnored private let reloadControls: () -> Void
     @ObservationIgnored private var eventTask: Task<Void, Never>?
     @ObservationIgnored private var resumeLabel = "user"
     /// The launch-time rescue; a start waits for it so it can never meet a live session's folder.
@@ -138,8 +142,10 @@ final class RecordingStore {
         isLocked: @escaping () -> Bool = { !UIApplication.shared.isProtectedDataAvailable },
         endTapCard: @escaping () async -> Void = { await TapToStartCard.end() },
         track: @escaping (String, [String: any Sendable]) -> Void = { Analytics.track($0, $1) },
-        folderChosen: @escaping () -> Bool = { false }
+        folderChosen: @escaping () -> Bool = { false },
+        reloadControls: @escaping () -> Void = { ControlCenter.shared.reloadAllControls() }
     ) {
+        self.reloadControls = reloadControls
         self.folderChosen = folderChosen
         self.capture = capture
         self.audioSession = audioSession
@@ -165,8 +171,14 @@ final class RecordingStore {
     func clearOrphans() async {
         guard state == .idle || state == .starting else { return }
         await liveActivity.endOrphans(except: nil)
-        shared.active = false
-        shared.startedAt = nil
+        publish(active: false, startedAt: nil)
+    }
+
+    /// The one writer of the shared flag; every change asks Control Center to refresh.
+    private func publish(active: Bool, startedAt: Date?) {
+        shared.active = active
+        shared.startedAt = startedAt
+        reloadControls()
     }
 
     /// The recording in progress, if any; the rescue must leave its folder alone.
@@ -258,8 +270,7 @@ final class RecordingStore {
             return abandon(.liveActivityUnavailable)
         }
 
-        shared.active = true
-        shared.startedAt = began
+        publish(active: true, startedAt: began)
         state = .recording
         subscribe()
         await endTapCard()
@@ -399,8 +410,7 @@ final class RecordingStore {
         chunks = nil
 
         await liveActivity.end()
-        shared.active = false
-        shared.startedAt = nil
+        publish(active: false, startedAt: nil)
         audioSession.deactivate()
         pausedSince = nil
         state = .idle
@@ -427,10 +437,13 @@ final class RecordingStore {
 
     // MARK: Interruptions
 
+    nonisolated private static let log = Logger(subsystem: "recap", category: "audio-route")
+
     private func subscribe() {
         unsubscribe()
         for name in [AVAudioSession.interruptionNotification, AVAudioSession.routeChangeNotification, .AVAudioEngineConfigurationChange] {
             let token = notificationCenter.addObserver(forName: name, object: nil, queue: nil) { [weak self] note in
+                Self.log.notice("notification \(note.name.rawValue, privacy: .public)")
                 guard let event = InterruptionEvent(notification: note) else { return }
                 // Notifications arrive on whatever thread the system chose; the store only moves on the main actor.
                 if Thread.isMainThread {
@@ -497,13 +510,21 @@ final class RecordingStore {
         guard state == .recording || state == .paused || state == .interrupted else { return }
         let before = state
         let now = clock.now()
+        let openGapBefore = policy.openGap?.reason
         let decision = apply(event, at: now)
+        if let opened = decision.state.openGap?.reason, openGapBefore == nil {
+            Self.log.notice("gap opened \(String(describing: opened), privacy: .public)")
+        }
+        if event == .began, let reason = openGapBefore {
+            Self.log.notice("began while interrupted, open gap \(String(describing: reason), privacy: .public)")
+        }
         if state != before {
             // Never ended here: the card stays up for the whole interruption.
             await liveActivity.update(activityState(isPaused: state == .interrupted, interrupted: state == .interrupted, at: now))
         }
         guard decision.action == .resumeSession else { return }
         let restarted = restartCapture()
+        Self.log.notice("restart \(String(describing: event), privacy: .public) \(restarted ? "ok" : "failed", privacy: .public)")
         if event == .routeLost {
             if !restarted { await handle(.resumeFailed) }
         } else {
