@@ -30,6 +30,10 @@ struct OneDriveSetupTests {
     @Test func copyForBothRoutes() {
         #expect(OneDriveSetupCopy.title == "Keep your meetings in OneDrive")
         #expect(OneDriveSetupCopy.steps(.folder).count == 3)
+        // The picker opens on Recents; OneDrive only shows under Browse ▸ Locations, and only once switched on there.
+        #expect(OneDriveSetupCopy.steps(.folder)[1].contains("Browse") == true)
+        #expect(OneDriveSetupCopy.note(.folder)?.contains("Edit ▸ OneDrive on") == true)
+        #expect(OneDriveSetupCopy.note(.shareSheet) == nil)
         #expect(OneDriveSetupCopy.primaryButton(.folder, chosen: false) == "Choose folder")
         #expect(OneDriveSetupCopy.primaryButton(.folder, chosen: true) == "Continue")
         #expect(OneDriveSetupCopy.secondaryButton(.folder, chosen: false) == "Later — meetings wait on this iPhone")
