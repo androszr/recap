@@ -71,22 +71,28 @@ struct RecordingContent: View {
                 // Neither notice this screen shows has a button: Resume is in the dock.
                 BannerCard(banner: banner)
                     .transition(.opacity)
+                    .accessibilitySortPriority(4)
             }
+            // Read in this order: timer, status, then the reassurance line.
             VStack(spacing: Space.s) {
                 statusLine
+                    .accessibilitySortPriority(2)
                 DurationText(seconds: Int(max(current.elapsed, 0)))
                     .foregroundStyle(RecapColor.textPrimary)
                     .accessibilityLabel(current.timerAccessibilityLabel)
-                    .accessibilitySortPriority(4)
+                    .accessibilitySortPriority(3)
                 if let reassurance = current.reassurance {
                     Text(reassurance)
                         .font(.recapBody)
                         .foregroundStyle(RecapColor.textSecondary)
                         .multilineTextAlignment(.center)
+                        .accessibilitySortPriority(1)
                 }
             }
+            .accessibilityElement(children: .contain)
+            .accessibilitySortPriority(5)
             LiveWaveform(level: level, isLive: current.phase == .recording)
-                .accessibilityHidden(true)
+                .accessibilitySortPriority(3.5)
             Text(RecordingScreenModel.consentLine)
                 .font(.recapBody)
                 .foregroundStyle(RecapColor.textSecondary)
@@ -162,8 +168,9 @@ struct RecordingContent: View {
         }
         .buttonStyle(.plain)
         .disabled(current.phase == .finishing)
-        .symbolEffect(.bounce, value: reduceMotion ? false : isResume)
+        .symbolEffect(.bounce, value: MotionPolicy(reduceMotion: reduceMotion).allowsSymbolBounce ? isResume : false)
         .recapAnimation(.stateChange, value: isResume)
+        .accessibilityIdentifier(AccessibilityID.pauseButton)
         .accessibilityLabel(isResume ? "Resume recording" : "Pause recording")
     }
 }

@@ -22,11 +22,13 @@ private struct RecordWidgetView: View {
             Image(systemName: "record.circle")
                 .font(.title)
                 .widgetAccentable()
-                .accessibilityLabel("Record")
+                .accessibilityLabel("Start recording")
         case .accessoryRectangular:
             Label("Record", systemImage: "record.circle")
                 .font(.headline)
                 .widgetAccentable()
+                .minimumScaleFactor(0.7)
+                .accessibilityLabel("Start recording")
         default:
             VStack(spacing: 8) {
                 Image(systemName: "record.circle.fill")
@@ -35,7 +37,10 @@ private struct RecordWidgetView: View {
                     .accessibilityHidden(true)
                 Text("Record")
                     .font(.headline)
+                    .minimumScaleFactor(0.7)
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Start recording")
         }
     }
 }

@@ -24,7 +24,7 @@ struct RecapApp: App {
 
     init() {
         Analytics.configure()
-        Analytics.track("app_opened", ["launch": "cold", "build_number": BuildInfo.current.build])
+        Analytics.track("app_opened", ["launch": "cold", "build_number": BuildInfo.current.build].merging(AccessibilitySnapshot.current.properties) { first, _ in first })
 
         let support = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
             ?? FileManager.default.temporaryDirectory
@@ -135,6 +135,34 @@ struct RecapApp: App {
 
     var body: some Scene {
         WindowGroup {
+            #if DEBUG
+            if let launch = UITestLaunch.current {
+                UITestFixtureRoot(launch: launch)
+            } else {
+                appRoot
+            }
+            #else
+            appRoot
+            #endif
+        }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .background:
+                wasInBackground = true
+            case .active:
+                folderModel.refresh()
+                handoff.kick(.foreground)
+                if wasInBackground {
+                    wasInBackground = false
+                    Analytics.track("app_opened", ["launch": "warm", "build_number": BuildInfo.current.build].merging(AccessibilitySnapshot.current.properties) { first, _ in first })
+                }
+            default:
+                break
+            }
+        }
+    }
+
+    private var appRoot: some View {
             homeView
                 .task {
                     library.reload()
@@ -168,20 +196,4 @@ struct RecapApp: App {
                     }
                 }
         }
-        .onChange(of: scenePhase) { _, phase in
-            switch phase {
-            case .background:
-                wasInBackground = true
-            case .active:
-                folderModel.refresh()
-                handoff.kick(.foreground)
-                if wasInBackground {
-                    wasInBackground = false
-                    Analytics.track("app_opened", ["launch": "warm", "build_number": BuildInfo.current.build])
-                }
-            default:
-                break
-            }
-        }
-    }
 }

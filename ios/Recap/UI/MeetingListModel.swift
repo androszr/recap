@@ -50,7 +50,7 @@ struct MeetingRow: Equatable, Identifiable {
 
     /// "Meeting 09:05, 10:05, Polish, Recorded, Saved on phone" read as one element.
     var accessibilitySummary: String {
-        "\(title), \(startText), \(DurationFormat.spoken(seconds: duration)), \(LanguagePill.name(languageHint)), \(statusKind.title), \(handoff.title)"
+        MeetingRowAccessibility.label(for: self)
     }
 
     /// "Paused at 12:04 for 1:30 — call or alarm", offsets into the recording.

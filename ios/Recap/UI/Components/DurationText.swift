@@ -40,6 +40,9 @@ struct DurationText: View {
 
     private var timerSize = TimerFontSize()
 
+    /// "1 hour, 5 minutes, 3 seconds" for VoiceOver.
+    static func spokenLabel(_ seconds: Int) -> String { DurationFormat.spoken(seconds: seconds) }
+
     var body: some View {
         Text(DurationFormat.string(seconds: seconds))
             .font(style == .hero ? timerSize.font : Font.recapBody.monospacedDigit())
@@ -47,7 +50,8 @@ struct DurationText: View {
             .contentTransition(.numericText())
             .lineLimit(1)
             .minimumScaleFactor(0.5)
-            .accessibilityLabel(DurationFormat.spoken(seconds: seconds))
+            .accessibilityLabel(DurationText.spokenLabel(seconds))
+            .accessibilityAddTraits(style == .hero ? .updatesFrequently : [])
     }
 }
 
