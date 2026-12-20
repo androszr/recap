@@ -43,3 +43,21 @@ struct SystemShareSheet: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
+
+/// The plain system share sheet for one meeting's audio, opened from the VoiceOver "Share" action on a list row
+/// (the visual route is the row's swipe `ShareLink`). Nothing is counted on completion: the open is `meeting_shared`.
+struct AudioShareSheet: UIViewControllerRepresentable {
+    let url: URL
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: [url], applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+/// An `Identifiable` wrapper so a sheet can be driven by an optional URL.
+struct AudioShareRequest: Identifiable {
+    let url: URL
+    var id: URL { url }
+}

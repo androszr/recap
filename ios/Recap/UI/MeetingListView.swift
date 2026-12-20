@@ -18,6 +18,7 @@ struct MeetingRowView: View {
         .padding(.vertical, Space.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
+        .accessibilityIdentifier(AccessibilityID.meetingRow)
         .accessibilityLabel(row.accessibilitySummary)
     }
 
@@ -73,6 +74,7 @@ struct MeetingListView: View {
     @State private var showSettings = false
     @State private var showPicker = false
     @State private var shareRequest: ShareRequest?
+    @State private var audioShare: AudioShareRequest?
     @State private var preparingShare = false
     @Environment(OneDriveFolderModel.self) private var folderModel: OneDriveFolderModel?
 
@@ -100,6 +102,7 @@ struct MeetingListView: View {
                             showSettings = true
                         } label: {
                             Image(systemName: "gearshape")
+                                .frame(minWidth: Metric.minTapTarget, minHeight: Metric.minTapTarget)
                         }
                         .buttonStyle(.glass)
                         .accessibilityLabel("Settings")
@@ -136,6 +139,9 @@ struct MeetingListView: View {
             Button("OK", role: .cancel) {}
         }
         .oneDriveFolderChooser(folder: folderModel ?? OneDriveFolderModel.inert(), source: .banner, showPicker: $showPicker)
+        .sheet(item: $audioShare) { request in
+            AudioShareSheet(url: request.url).presentationDetents([.medium, .large])
+        }
         .sheet(item: $shareRequest) { request in
             SystemShareSheet(request: request).presentationDetents([.medium, .large])
         }
@@ -176,10 +182,26 @@ struct MeetingListView: View {
     @ViewBuilder private var listContent: some View {
         let sections = model.sections
         if sections.isEmpty {
-            ContentUnavailableView(
-                "No meetings yet",
-                systemImage: "waveform",
-                description: Text("Press the red button when the meeting starts. Your recordings collect here, newest first."))
+            // Our own text styles rather than ContentUnavailableView, whose text the accessibility audit
+            // reports as not following Dynamic Type.
+            VStack(spacing: Space.m) {
+                Image(systemName: "waveform")
+                    .font(.largeTitle)
+                    .foregroundStyle(RecapColor.textSecondary)
+                    .accessibilityHidden(true)
+                Text("No meetings yet")
+                    .font(.recapTitle)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text("Press the red button when the meeting starts. Your recordings collect here, newest first.")
+                    .font(.recapBody)
+                    .foregroundStyle(RecapColor.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(Space.xl)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             List {
                 ForEach(sections) { section in
@@ -189,6 +211,20 @@ struct MeetingListView: View {
                                 MeetingRowView(row: row)
                             }
                             .matchedTransitionSource(id: row.id, in: namespace)
+                            .accessibilityActions {
+                                ForEach(MeetingRowAccessibility.actions(for: row), id: \.self) { action in
+                                    switch action {
+                                    case .share:
+                                        Button("Share") {
+                                            Analytics.track("meeting_shared", ["what": "audio", "source": "list"])
+                                            audioShare = AudioShareRequest(url: row.audioURL)
+                                        }
+                                    case .delete:
+                                        // The same confirmation as the swipe.
+                                        Button("Delete") { model.requestDelete(row.id) }
+                                    }
+                                }
+                            }
                             .swipeActions(edge: .leading, allowsFullSwipe: false) {
                                 ShareLink(item: row.audioURL) {
                                     Label("Share audio", systemImage: "square.and.arrow.up")

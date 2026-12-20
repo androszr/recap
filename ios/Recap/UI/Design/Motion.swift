@@ -22,18 +22,6 @@ enum Motion {
     }
 }
 
-struct MotionPolicy: Equatable {
-    let allowsScale: Bool
-    let allowsScroll: Bool
-    let allowsSymbolBounce: Bool
-
-    init(reduceMotion: Bool) {
-        allowsScale = !reduceMotion
-        allowsScroll = !reduceMotion
-        allowsSymbolBounce = !reduceMotion
-    }
-}
-
 private struct RecapAnimationModifier<V: Equatable>: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let kind: MotionKind

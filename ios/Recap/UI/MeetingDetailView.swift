@@ -38,9 +38,18 @@ struct MeetingDetailView: View {
                     model.retry(folder: row.folderName)
                 },
                 onSend: { send(whole: $0) },
-                sendDisabled: preparingShare || shareRequest != nil)
+                sendDisabled: preparingShare || shareRequest != nil, showsPlayer: false)
                 .padding(.horizontal, Space.l)
+                .padding(.bottom, Space.l)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            // The player stays pinned in the bottom third, above the record entry's clearance.
+            SolidCard { MeetingPlayerView(player: player) }
+                .padding(.horizontal, Space.l)
+                .padding(.top, Space.m)
                 .padding(.bottom, MeetingListView.recordEntryClearance)
+                .frame(maxWidth: .infinity)
+                .background(RecapColor.groupedSurface)
         }
         .background(RecapColor.groupedSurface)
         .navigationTitle(row.title)
@@ -49,6 +58,7 @@ struct MeetingDetailView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 ShareLink(item: row.audioURL) {
                     Label("Share audio", systemImage: "square.and.arrow.up")
+                        .frame(minWidth: Metric.minTapTarget, minHeight: Metric.minTapTarget)
                 }
                 .simultaneousGesture(TapGesture().onEnded {
                     Analytics.track("meeting_shared", ["what": "audio", "source": "detail"])
@@ -114,6 +124,8 @@ struct MeetingDetailContent: View {
     var onSend: (Bool) -> Void = { _ in }
     /// True while a share is being prepared or shown, so a second tap cannot rebuild the same zip.
     var sendDisabled = false
+    /// False when `MeetingDetailView` pins the player at the bottom instead.
+    var showsPlayer = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xl) {
@@ -129,7 +141,7 @@ struct MeetingDetailContent: View {
                 .accessibilityElement(children: .combine)
             }
             // A solid card: the player's own buttons are the glass, never glass on glass.
-            SolidCard { MeetingPlayerView(player: player) }
+            if showsPlayer { SolidCard { MeetingPlayerView(player: player) } }
             sendRow
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -171,6 +183,7 @@ struct MeetingDetailContent: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(row.handoff.chipKind.accessibilityLabel)
+            .accessibilityHint("Double-tap to retry")
             .accessibilityAddTraits(.isButton)
         } else {
             StatusChip(kind: row.handoff.chipKind)
@@ -238,6 +251,7 @@ struct MeetingPlayerView: View {
     let player: PlayerModel
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var backCount = 0
     @State private var forwardCount = 0
 
@@ -254,6 +268,13 @@ struct MeetingPlayerView: View {
             .disabled(!player.isEnabled)
             .accessibilityLabel("Position")
             .accessibilityValue("\(DurationFormat.spoken(seconds: Int(player.displayTime))) of \(DurationFormat.spoken(seconds: Int(player.duration)))")
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: player.skip(by: 15)
+                case .decrement: player.skip(by: -15)
+                @unknown default: break
+                }
+            }
 
             HStack {
                 DurationText(seconds: Int(player.displayTime), style: .row)
@@ -264,10 +285,8 @@ struct MeetingPlayerView: View {
             .accessibilityHidden(true)
 
             GlassEffectContainer(spacing: Space.m) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: Space.m) { controls }
-                    VStack(spacing: Space.m) { controls }
-                }
+                let layout = ReflowPolicy.layout(for: typeSize).container(spacing: Space.m, alignment: .center)
+                layout { controls }
             }
 
             if player.isBlocked {
@@ -294,6 +313,7 @@ struct MeetingPlayerView: View {
         .buttonStyle(.glass)
         .disabled(!player.isEnabled)
         .accessibilityLabel("Back 15 seconds")
+        .accessibilityShowsLargeContentViewer { Label("Back 15 seconds", systemImage: "gobackward.15") }
 
         Button {
             player.toggle()
@@ -307,6 +327,7 @@ struct MeetingPlayerView: View {
         // Plain glass with a green symbol: Send to OneDrive is the screen's one tinted action.
         .buttonStyle(.glass)
         .disabled(!player.canPlay)
+        .accessibilityIdentifier(AccessibilityID.playButton)
         .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
 
         Button {
@@ -320,6 +341,7 @@ struct MeetingPlayerView: View {
         .buttonStyle(.glass)
         .disabled(!player.isEnabled)
         .accessibilityLabel("Forward 15 seconds")
+        .accessibilityShowsLargeContentViewer { Label("Forward 15 seconds", systemImage: "goforward.15") }
 
         Button {
             player.cycleSpeed()

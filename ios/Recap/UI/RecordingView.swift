@@ -71,13 +71,14 @@ struct RecordingContent: View {
                 // Neither notice this screen shows has a button: Resume is in the dock.
                 BannerCard(banner: banner)
                     .transition(.opacity)
+                    .accessibilitySortPriority(4)
             }
             VStack(spacing: Space.s) {
                 statusLine
                 DurationText(seconds: Int(max(current.elapsed, 0)))
                     .foregroundStyle(RecapColor.textPrimary)
                     .accessibilityLabel(current.timerAccessibilityLabel)
-                    .accessibilitySortPriority(4)
+                    .accessibilitySortPriority(5)
                 if let reassurance = current.reassurance {
                     Text(reassurance)
                         .font(.recapBody)
@@ -85,12 +86,14 @@ struct RecordingContent: View {
                         .multilineTextAlignment(.center)
                 }
             }
+            .accessibilityElement(children: .contain)
             LiveWaveform(level: level, isLive: current.phase == .recording)
-                .accessibilityHidden(true)
+                .accessibilitySortPriority(3.5)
             Text(RecordingScreenModel.consentLine)
                 .font(.recapBody)
                 .foregroundStyle(RecapColor.textSecondary)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilitySortPriority(0)
             if part == .all { dock }
         }
@@ -162,8 +165,9 @@ struct RecordingContent: View {
         }
         .buttonStyle(.plain)
         .disabled(current.phase == .finishing)
-        .symbolEffect(.bounce, value: reduceMotion ? false : isResume)
+        .symbolEffect(.bounce, value: MotionPolicy(reduceMotion: reduceMotion).allowsSymbolBounce ? isResume : false)
         .recapAnimation(.stateChange, value: isResume)
+        .accessibilityIdentifier(AccessibilityID.pauseButton)
         .accessibilityLabel(isResume ? "Resume recording" : "Pause recording")
     }
 }

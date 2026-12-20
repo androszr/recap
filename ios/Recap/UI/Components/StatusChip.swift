@@ -43,6 +43,16 @@ struct StatusChip: View {
             }
         }
 
+        /// The colour of the words, darker or lighter than `tint` where the tint alone is too faint for small text.
+        var textColor: Color {
+            switch self {
+            case .recording: RecapColor.recordingText
+            case .failed: RecapColor.warningText
+            case .recorded, .handedToOneDrive, .uploaded: RecapColor.accentText
+            default: tint
+            }
+        }
+
         var accessibilityLabel: String {
             switch self {
             case .recorded: "Status: recorded"
@@ -65,13 +75,14 @@ struct StatusChip: View {
         let policy = MotionPolicy(reduceMotion: reduceMotion)
         Label(kind.title, systemImage: kind.symbol)
             .font(.recapChip)
-            .foregroundStyle(kind.tint)
+            .foregroundStyle(kind.textColor)
             .symbolEffect(.pulse, isActive: kind == .recording && policy.allowsSymbolBounce)
             .padding(.horizontal, Space.m)
             .padding(.vertical, Space.xs)
             .background(RecapColor.chipFill(for: kind.tint), in: Capsule())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(kind.accessibilityLabel)
+            .accessibilityHint(kind == .failed ? "Double-tap to retry" : "")
     }
 }
 
