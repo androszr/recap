@@ -6,7 +6,7 @@ enum OneDriveSetupCopy {
 
     static func steps(_ route: HandoffPolicy.Route) -> [String] {
         switch route {
-        case .folder: ["Tap Choose folder", "Under Locations tap OneDrive, then bob-meetings", "Tap Open"]
+        case .folder: ["Tap Choose folder", "Browse ▸ Locations ▸ OneDrive ▸ bob-meetings", "Tap Open"]
         case .shareSheet: []
         }
     }
@@ -18,7 +18,9 @@ enum OneDriveSetupCopy {
     }
 
     static func note(_ route: HandoffPolicy.Route) -> String? {
-        route == .folder ? "Install the OneDrive app and sign in with your work account first" : nil
+        route == .folder
+            ? "Sign in to the OneDrive app first. Not under Locations? ⋯ ▸ Edit ▸ OneDrive on"
+            : nil
     }
 
     static func body(_ route: HandoffPolicy.Route) -> String? {
