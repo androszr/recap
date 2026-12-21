@@ -37,6 +37,18 @@ struct WaveformModelTests {
         #expect(model.samples.allSatisfy { $0 == 0 })
     }
 
+    @Test func pausedKeepsBarsAndResumeContinues() {
+        var model = WaveformModel(capacity: 4)
+        model.receive(0.3, isLive: true)
+        model.receive(0.4, isLive: true)
+        #expect(model.samples == [0, 0, 0.3, 0.4])
+        model.receive(0.9, isLive: false)
+        #expect(model.samples == [0, 0, 0.3, 0.4])
+        model.receive(0.5, isLive: true)
+        #expect(model.samples == [0, 0.3, 0.4, 0.5])
+        #expect(WaveformModel(capacity: 4).samples.allSatisfy { $0 == 0 })
+    }
+
     @Test func reduceMotionIsStill() {
         var model = WaveformModel(capacity: 8)
         model.append(0.2)

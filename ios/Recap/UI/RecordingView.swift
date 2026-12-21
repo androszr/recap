@@ -92,6 +92,7 @@ struct RecordingContent: View {
             .accessibilityElement(children: .contain)
             .accessibilitySortPriority(5)
             LiveWaveform(level: level, isLive: current.phase == .recording)
+                .id(current.recordingNumber)
                 .accessibilitySortPriority(3.5)
             Text(RecordingScreenModel.consentLine)
                 .font(.recapBody)
@@ -174,6 +175,9 @@ struct RecordingContent: View {
 }
 
 /// Reads the level in its own body so the clock and buttons do not re-render at 15 Hz.
+/// The bars belong to one recording: `RecordFlowView` tears the screen down between recordings, and the
+/// `.id(recordingNumber)` at the call site keeps a new recording empty even if it ever stays mounted.
+/// Pause and resume keep the same id and so keep the bars.
 struct LiveWaveform: View {
     let level: () -> Float
     let isLive: Bool
