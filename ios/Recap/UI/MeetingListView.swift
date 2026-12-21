@@ -129,10 +129,10 @@ struct MeetingListView: View {
                             settingsModel = SettingsModel(onLanguageChange: onDefaultLanguageChange)
                             showSettings = true
                         } label: {
+                            // The bar draws its own glass and tap target on iOS 26; a second
+                            // `.glass` style or frame here stacks a bubble inside the bar's own.
                             Image(systemName: "gearshape")
-                                .frame(minWidth: Metric.minTapTarget, minHeight: Metric.minTapTarget)
                         }
-                        .buttonStyle(.glass)
                         .accessibilityLabel("Settings")
                     }
                 }

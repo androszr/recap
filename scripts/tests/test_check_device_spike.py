@@ -47,10 +47,11 @@ class CheckDeviceSpike(unittest.TestCase):
                     handle.write(content)
             return subprocess.run([sys.executable, SCRIPT, '--root', root], capture_output=True, text=True)
 
-    def test_real_page_passes_with_nine_pending(self):
+    def test_real_page_passes(self):
         result = subprocess.run([sys.executable, SCRIPT], capture_output=True, text=True, cwd=REPO_ROOT)
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertIn('OK: 9 rows (9 PENDING)', result.stdout)
+        # Rows fill in as the phone runs settle them; the real page only has to agree with the code.
+        self.assertIn('OK: 9 rows', result.stdout)
 
     def test_missing_row_fails(self):
         self.assertEqual(self.run_check(page(drop=4)).returncode, 1)
