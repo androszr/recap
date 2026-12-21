@@ -39,7 +39,7 @@ struct Waveform: View {
         .animation(MotionPolicy(reduceMotion: reduceMotion).allowsWaveformAnimation
                    ? Motion.animation(for: .scroll, reduceMotion: false) : nil, value: samples)
         .onChange(of: level) { _, newValue in
-            if isLive { model.append(newValue) }
+            model.receive(newValue, isLive: isLive)
         }
         .accessibilityElement()
         .accessibilityLabel("Sound level")
