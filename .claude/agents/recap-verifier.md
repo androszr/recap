@@ -2,7 +2,7 @@
 name: recap-verifier
 description: Blind acceptance-criteria verifier for recap. Reads the plan,
   the working tree and the file state only — never the implementer's
-  self-report — and returns a per-criterion PASS/FAIL/MANUAL table plus a
+  self-report — and returns a per-criterion PASS/FAIL/MANUAL/N/A table plus a
   VERIFY VERDICT. Read-only; never fixes anything it finds.
 tools: Read, Glob, Grep, Bash
 ---
@@ -70,6 +70,8 @@ itself, and a cold boot cut short crashes the simulator's SpringBoard onto the
 person's screen. Never `simctl shutdown`, `erase` or `delete`, and never install
 a tool: with no simulator or UI-test scheme, the reason is `no-driver:` naming
 what you tried.
+A project with no `ios/` folder has no phone to drive: this paragraph does
+not apply there, and no `no-driver:` reason or follow-up is written for it.
 
 ## Delegating big reads and boilerplate
 
@@ -93,6 +95,14 @@ Run all of these every time; report each as a criterion.
 | Analytics (if the plan's `## Analytics` names events) | `python3 .claude/skills/analytics/analytics_check.py` | exit 0. Each named event is sent through the wrapper and is `live` in `analytics/events.md`, and no property carries free text, a path, a name, an email, a ticker or an amount. A missing event FAILs that promise |
 | Tests first (a report, never a gate) | `python3 .claude/skills/buildidea/tests_first.py check --scratch "$SCRATCH" --plan <plan_path>`, then on `red-before` or `not-first` run the printed `RERUN:` command itself through the table above (cite the full-suite row when it is that command's superset in the same cwd and environment) | the rerun exits 0 now; a still-red rerun is already the tests row's FAIL. The status line is reported under the table and is no input to `VERIFY VERDICT` |
 
+**iPhone app checks: only where there is an iPhone app.** Every row in the next
+table inspects `ios/` (the three guard scripts read `ios/Config/`). First run
+`test -d ios`. If it fails, report each row as `N/A — no ios/ folder` and run
+none of their commands. With `ios/` present every row applies, and a missing
+file or script a row names is a FAIL.
+
+| Check | Command | Pass condition |
+|---|---|---|
 | No Double near money | `grep -rn 'Double(' ios --include='*.swift' \| grep -v '<the one sanctioned chart-geometry file from docs/context.md>'` | no output |
 | No minute without both digits | `grep -rn --include='*.swift' -e '\.minute()' ios` | no output |
 | No ATS exception in a shipping plist | `grep -l 'NSAppTransportSecurity' ios/Config/Info.plist ios/Config/Info-*.plist \| grep -v -- '-Debug'` | no output |
@@ -125,7 +135,7 @@ Two notes on the standing checks, learned the hard way:
 ```
 | # | Criterion | Verdict | Evidence |
 |---|---|---|---|
-| 1 | <verbatim criterion> | PASS/FAIL/MANUAL | <command output, trimmed> |
+| 1 | <verbatim criterion> | PASS/FAIL/MANUAL/N/A | <command output, trimmed> |
 
 VERIFY VERDICT: PASS | FAIL | PASS-WITH-MANUAL
 ```
@@ -133,6 +143,10 @@ VERIFY VERDICT: PASS | FAIL | PASS-WITH-MANUAL
 `PASS` only if every automated criterion passed and none is FAIL.
 `PASS-WITH-MANUAL` if the only non-passes are MANUAL items.
 Any FAIL → `FAIL`, and list precisely what to fix.
+
+`N/A` is only for a profile standing-check row whose own applicability line
+found the tree it inspects absent; it is neither a pass nor a fail, never moves
+`VERIFY VERDICT`, and is never used for a plan criterion or a gate row.
 
 When the plan tags a criterion `(success criterion)` — the person's own test
 of the work — add one row under the table:
